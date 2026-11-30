@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/order", "destination": "/order.html" },
+    { "source": "/menu", "destination": "/order.html" },
+    { "source": "/crm", "destination": "/crm/index.html" },
+    { "source": "/pos", "destination": "/crm/index.html" },
+    { "source": "/public/:path*", "destination": "/:path*" }
+  ],
+  "headers": [
+    {
+      "source": "/menu2026/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/(index\\.html|order\\.html|order/.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+server.js
+seed-full-menu.js
+schema.sql
+README.md
+TRIGGER_GIT_CHANGE.txt
+.DS_Store
+.env
+.env*.local

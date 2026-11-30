@@ -120,4 +120,6 @@ function startServer(portToUse) {
   });
 }
 
-startServer(PORT);
+if (require.main === module) {
+  startServer(PORT);
+}

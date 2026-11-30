@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#0E0F12" />
+  <title>SUSHI CITY — Доставка суши, роллов и пиццы</title>
+  <meta name="description" content="Меню 2026 SUSHI CITY: выгодные сеты, холодные и запечённые роллы, пицца, бургеры, крылышки и комбо. Оформление заказа онлайн." />
+  <link rel="icon" type="image/svg+xml" href="/menu2026/logo-badge.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/order/styles.css?v=202603" />
+</head>
+<body>
+  <!-- Компактная шапка (появляется при прокрутке за первый экран) -->
+  <header class="topbar" id="topbar">
+    <a href="#top" class="topbar__brand" aria-label="Наверх">
+      <img src="/menu2026/logo-badge.svg" alt="" width="36" height="36" />
+      <span class="topbar__brand-col">
+        <span>SUSHI CITY</span>
+        <span class="topbar__status" id="topbarStatus">Открыто до 00:00</span>
+      </span>
+    </a>
+    <div class="topbar__links">
+      <a class="icon-btn icon-btn--ig js-ig" href="https://www.instagram.com/sushicity_almaty/" target="_blank" rel="noopener" aria-label="Instagram"></a>
+      <a class="icon-btn icon-btn--wa js-wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"></a>
+    </div>
+  </header>
+
+  <!-- Приветственный экран -->
+  <section class="hero" id="top">
+    <picture class="hero__bg" aria-hidden="true">
+      <source media="(min-width: 768px)" srcset="/menu2026/hero_bg_desktop.jpg?v=202602" width="1600" height="900" />
+      <img src="/menu2026/hero_bg_mobile.jpg?v=202602" alt="" width="900" height="1600" fetchpriority="high" decoding="async" />
+    </picture>
+    <div class="hero__scrim" aria-hidden="true"></div>
+
+    <div class="hero__inner">
+      <div class="hero__brand" aria-label="SUSHI CITY">
+        <img class="hero__logo-emblem" src="/menu2026/logo-badge.svg" alt="SUSHI CITY" width="84" height="84" />
+        <div class="hero__wordmark">
+          <span class="hero__wordmark-top">SUSHI</span>
+          <span class="hero__wordmark-bottom">CITY</span>
+        </div>
+      </div>
+      <p class="hero__tagline">Суши, роллы, пицца и выгодные сеты</p>
+      <div class="store-status" id="heroStoreStatus" role="status" aria-live="polite">
+        <span class="store-status__dot" aria-hidden="true"></span>
+        <span class="store-status__text" id="heroStoreStatusText">Открыто до 00:00</span>
+      </div>
+      <p class="hero__address" id="heroAddress">Алматы · Доставка и самовывоз · Халал</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary" href="#sets">Смотреть сеты</a>
+        <div class="social-row" aria-label="Связаться с нами">
+          <a class="social-circle social-circle--wa js-wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"><span class="ico ico--wa" aria-hidden="true"></span></a>
+          <a class="social-circle social-circle--ig js-ig" href="https://www.instagram.com/sushicity_almaty/" target="_blank" rel="noopener" aria-label="Instagram"><span class="ico ico--ig" aria-hidden="true"></span></a>
+        </div>
+      </div>
+    </div>
+    <a href="#categories" class="hero__scroll" aria-label="К меню">
+      <span>Меню</span>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </section>
+
+  <!-- Категории -->
+  <section class="cats" id="categories">
+    <div class="notch" aria-hidden="true"></div>
+    <h2 class="section-heading reveal">Меню 2026</h2>
+    <p class="cats__lead reveal">Готовые наборы для ужина, свежие роллы и горячая пицца</p>
+    <div class="cats__grid" id="catGrid"></div>
+  </section>
+
+  <!-- Липкая лента категорий -->
+  <nav class="chips" id="chips" aria-label="Категории меню"></nav>
+
+  <!-- Поиск по меню -->
+  <div class="menu-search-wrap">
+    <div class="menu-search">
+      <span class="ico ico--search menu-search__ico" aria-hidden="true"></span>
+      <input
+        type="search"
+        class="menu-search__input"
+        id="menuSearch"
+        placeholder="Поиск по меню: Аригато, Филадельфия, Пепперони..."
+        autocomplete="off"
+        aria-label="Поиск по меню"
+      />
+      <button type="button" class="menu-search__clear" id="menuSearchClear" aria-label="Очистить поиск" hidden>✕</button>
+    </div>
+  </div>
+
+  <!-- Меню -->
+  <main class="menu" id="menu"></main>
+
+  <footer class="footer">
+    <img src="/menu2026/logo-badge.svg" alt="SUSHI CITY" width="76" height="76" class="footer__logo" loading="lazy" />
+    <p class="footer__address" id="footerAddress">Алматы · Доставка и самовывоз · Ежедневно 11:00–00:00</p>
+    <p class="footer__text">Заказы принимаем онлайн и через WhatsApp.<br />Условия и время доставки уточняются при подтверждении заказа.<br />Работаем ежедневно 11:00–00:00 · Халал.</p>
+    <div class="social-row footer__socials" aria-label="Мы в соцсетях и мессенджерах">
+      <a class="social-circle social-circle--wa js-wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"><span class="ico ico--wa" aria-hidden="true"></span></a>
+      <a class="social-circle social-circle--ig js-ig" href="https://www.instagram.com/sushicity_almaty/" target="_blank" rel="noopener" aria-label="Instagram"><span class="ico ico--ig" aria-hidden="true"></span></a>
+    </div>
+    <p class="footer__copy">© SUSHI CITY · Меню 2026</p>
+  </footer>
+
+  <!-- Плашка заказа -->
+  <button class="cartbar" id="cartbar" type="button" hidden>
+    <span class="cartbar__count" id="cartCount">0</span>
+    <span class="cartbar__label">Ваш заказ</span>
+    <span class="cartbar__sum" id="cartSum">0 ₸</span>
+  </button>
+
+  <!-- Нижняя шторка: товар / корзина -->
+  <dialog class="sheet" id="sheet" closedby="any" aria-labelledby="sheetTitle">
+    <div class="sheet__handle" aria-hidden="true"></div>
+    <button class="sheet__close" type="button" aria-label="Закрыть" data-close>✕</button>
+    <div id="sheetBody"></div>
+  </dialog>
+
+  <script>
+    window.SUSHI_CITY_ASSET_PREFIX = "/menu2026/";
+    window.SUSHI_CITY_ENABLE_CRM = true;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/order/schedule.js?v=202603"></script>
+  <script src="/order/app.js?v=202603"></script>
+</body>
+</html>
