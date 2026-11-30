@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 180" role="img" aria-label="SUSHI CITY">
+  <defs>
+    <radialGradient id="h-red" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#F2501B"/>
+      <stop offset="55%" stop-color="#E02424"/>
+      <stop offset="100%" stop-color="#A81313"/>
+    </radialGradient>
+    <clipPath id="h-clip">
+      <circle cx="90" cy="90" r="74"/>
+    </clipPath>
+  </defs>
+  <!-- Emblem Circle -->
+  <circle cx="90" cy="90" r="80" fill="#16181D" stroke="rgba(255,255,255,0.14)" stroke-width="2.5"/>
+  <circle cx="90" cy="90" r="74" fill="url(#h-red)"/>
+  <g clip-path="url(#h-clip)" fill="#FFFFFF">
+    <polygon points="32,54 75,36 75,156 32,156"/>
+    <polygon points="84,58 122,40 122,156 84,156"/>
+    <g fill="#E02424" opacity="0.92">
+      <polygon points="32,64 75,49 75,55 32,70"/>
+      <polygon points="32,79 75,65 75,71 32,85"/>
+      <polygon points="32,94 75,81 75,87 32,100"/>
+      <polygon points="32,109 75,97 75,103 32,115"/>
+      <polygon points="32,124 75,113 75,119 32,130"/>
+      <polygon points="32,139 75,130 75,136 32,145"/>
+      <polygon points="84,67 122,53 122,59 84,73"/>
+      <polygon points="84,82 122,69 122,75 84,88"/>
+      <polygon points="84,97 122,85 122,91 84,103"/>
+      <polygon points="84,112 122,101 122,107 84,118"/>
+      <polygon points="84,127 122,118 122,124 84,133"/>
+      <polygon points="84,142 122,134 122,140 84,148"/>
+    </g>
+    <polygon points="75,36 80,40 80,156 75,156" fill="#FFD4C7" opacity="0.45"/>
+    <polygon points="122,40 133,50 133,156 122,156" fill="#FFD4C7" opacity="0.45"/>
+  </g>
+  <circle cx="90" cy="90" r="74" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+
+  <!-- Wordmark SUSHI CITY -->
+  <text x="194" y="84" font-family="Montserrat, Inter, system-ui, -apple-system, sans-serif" font-size="68" font-weight="900" letter-spacing="2" fill="#FFFFFF">SUSHI</text>
+  <text x="194" y="148" font-family="Montserrat, Inter, system-ui, -apple-system, sans-serif" font-size="68" font-weight="900" letter-spacing="6" fill="#F2501B">CITY</text>
+</svg>

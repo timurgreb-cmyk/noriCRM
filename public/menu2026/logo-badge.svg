@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="SUSHI CITY">
+  <defs>
+    <radialGradient id="sc-red" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#F2501B"/>
+      <stop offset="55%" stop-color="#E02424"/>
+      <stop offset="100%" stop-color="#A81313"/>
+    </radialGradient>
+    <clipPath id="sc-clip">
+      <circle cx="60" cy="60" r="53"/>
+    </clipPath>
+  </defs>
+  <circle cx="60" cy="60" r="58" fill="#121316" stroke="#2C313C" stroke-width="2.5"/>
+  <circle cx="60" cy="60" r="53" fill="url(#sc-red)"/>
+  <g clip-path="url(#sc-clip)" fill="#FFFFFF">
+    <!-- Left stylized twin tower perspective -->
+    <polygon points="18,34 49,21 49,108 18,108"/>
+    <polygon points="56,37 83,24 83,108 56,108"/>
+    <!-- Perspective shadow ribs on buildings -->
+    <g fill="#E02424" opacity="0.92">
+      <polygon points="18,41 49,30 49,35 18,46"/>
+      <polygon points="18,52 49,42 49,47 18,57"/>
+      <polygon points="18,63 49,54 49,59 18,68"/>
+      <polygon points="18,74 49,66 49,71 18,79"/>
+      <polygon points="18,85 49,78 49,83 18,90"/>
+      <polygon points="18,96 49,90 49,95 18,101"/>
+      <polygon points="56,43 83,33 83,38 56,48"/>
+      <polygon points="56,54 83,45 83,50 56,59"/>
+      <polygon points="56,65 83,57 83,62 56,70"/>
+      <polygon points="56,76 83,69 83,74 56,81"/>
+      <polygon points="56,87 83,81 83,86 56,92"/>
+      <polygon points="56,98 83,93 83,98 56,103"/>
+    </g>
+    <!-- Right side wall / depth facet -->
+    <polygon points="49,21 53,24 53,108 49,108" fill="#FFD4C7" opacity="0.5"/>
+    <polygon points="83,24 91,32 91,108 83,108" fill="#FFD4C7" opacity="0.5"/>
+  </g>
+  <circle cx="60" cy="60" r="53" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+</svg>
