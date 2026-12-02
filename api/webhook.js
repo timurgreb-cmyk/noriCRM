@@ -1,5 +1,6 @@
 const { GoogleGenAI } = require('@google/genai');
 const { createClient } = require('@supabase/supabase-js');
+const { sendWhatsAppMessage, sendWhatsAppFile } = require('./_green-api');
 
 // Initialize Supabase client
 function getSupabase() {
@@ -14,34 +15,6 @@ function getGemini() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   return new GoogleGenAI({ apiKey });
-}
-
-// Green-API Sender helper
-async function sendWhatsAppMessage(chatId, message) {
-  const instanceId = process.env.GREEN_API_INSTANCE_ID;
-  const token = process.env.GREEN_API_TOKEN;
-
-  if (!instanceId || !token) {
-    console.warn('[Green-API] Instance ID or Token missing in process.env');
-    return false;
-  }
-
-  const url = `https://7107.api.greenapi.com/waInstance${instanceId}/sendMessage/${token}`;
-  
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chatId, message })
-    });
-
-    const data = await response.json();
-    console.log('[Green-API] Message sent response:', data);
-    return true;
-  } catch (err) {
-    console.error('[Green-API] Error sending message:', err);
-    return false;
-  }
 }
 
 module.exports = async (req, res) => {
@@ -81,14 +54,17 @@ module.exports = async (req, res) => {
       return res.status(200).json({ status: 'ignored_group_chat' });
     }
 
-    // White-list filter: bot ONLY replies to allowed test numbers
-    const allowedPhonesStr = process.env.ALLOWED_PHONES || '+77073137879';
-    const allowedDigitsList = allowedPhonesStr.split(',').map(p => p.trim().replace(/\D/g, '').slice(-8));
-    const incomingDigits = phone.replace(/\D/g, '').slice(-8);
-    if (incomingDigits && !allowedDigitsList.includes(incomingDigits)) {
-      console.log(`Phone ${phone} (${incomingDigits}) not in ALLOWED_PHONES list (${allowedPhonesStr}). Bot ignored message.`);
-      return res.status(200).json({ status: 'phone_not_allowed', phone });
+    // White-list filter (set ALLOWED_PHONES=* to allow all customers)
+    const allowedPhonesStr = String(process.env.ALLOWED_PHONES || '+77073137879').trim();
+    if (allowedPhonesStr !== '*') {
+      const allowedDigitsList = allowedPhonesStr.split(',').map(p => p.trim().replace(/\D/g, '').slice(-8));
+      const incomingDigits = phone.replace(/\D/g, '').slice(-8);
+      if (incomingDigits && !allowedDigitsList.includes(incomingDigits)) {
+        console.log(`Phone ${phone} (${incomingDigits}) not in ALLOWED_PHONES list (${allowedPhonesStr}). Bot ignored message.`);
+        return res.status(200).json({ status: 'phone_not_allowed', phone });
+      }
     }
+    let text = '';
     let mediaPart = null;
 
     if (messageData.typeMessage === 'textMessage') {
@@ -198,16 +174,17 @@ module.exports = async (req, res) => {
     const menuFormatted = (menuData || []).map(item => `- ${item.name} (${item.price}₸)${item.description ? ': ' + item.description : ''}`).join('\n');
 
     // 3. System Instructions for Gemini with Strict Context Rules
-    const systemInstruction = `Ты — живой оператор WhatsApp доставки суши, пиццы и фастфуда "Nori / Sushi City" в ЖК «Асыл Арман». Твоя задача — вести диалог логично, помнить все сообщения и отвечать максимально коротко (1 предложение).
+    const orderSiteUrl = process.env.PUBLIC_ORDER_URL || 'https://nori-crm.vercel.app/order';
+    const systemInstruction = `Ты — живой оператор WhatsApp доставки суши, пиццы и фастфуда "SUSHI CITY" в Алматы. Твоя задача — вести диалог логично, помнить все сообщения и отвечать максимально коротко (1 предложение).
 
 ПРАВИЛА ДИАЛОГА:
 1. ПАМЯТЬ И КОНТЕКСТ ДИАЛОГА:
    - Внимательно смотри ИСТОРИЮ ПЕРЕПИСКИ!
-   - Если клиент выбрал блюдо (например: Сет Аригато), ищи его точную цену в списке меню ниже (Сет Аригато = 9290₸).
+   - Если клиент выбрал блюдо (например: Аригато Сет), ищи его точную цену в списке меню ниже (Аригато Сет = 9390₸).
    - Если клиент назвал адрес, запоминай его и больше не спрашивай адрес.
    - Когда известны и блюдо, и адрес, и клиент спрашивает "Сколько к оплате?": НАЗЫВАЙ ТОЧНУЮ ЦЕНУ ИМЕННО ЭТОГО БЛЮДА:
-     Пример: "Сет Аригато на Асыл Арман д22 кв 33 — к оплате 9290₸, доставка 30-40 минут. Оплата наличными при получении."
-   - Если клиент просит меню: "Здравствуйте! Отправляю наше меню [SEND_MENU_PDF]\nТакже можете заказать на сайте: https://nori-crm.vercel.app/order".
+     Пример: "Аригато Сет на пр. Абая 150 кв 33 — к оплате 9390₸, доставка 30-45 минут. Оплата Kaspi Gold или наличными."
+   - Если клиент просит меню: "Здравствуйте! Вот наше меню и онлайн-заказ: ${orderSiteUrl}".
 
 2. ОФИЦИАЛЬНЫЙ ПРАЙС-ЛИСТ (БЕРИ ЦЕНЫ ТОЛЬКО ОТСЮДА):
 ${menuFormatted}
@@ -255,7 +232,7 @@ ${menuFormatted}
 
     // 5. Generate content using Gemini API
     let response;
-    const modelsToTry = ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+    const modelsToTry = ['gemini-2.5-flash', 'gemini-2.0-flash'];
     let lastError = null;
 
     for (const modelName of modelsToTry) {
@@ -398,16 +375,15 @@ ${menuFormatted}
     // 9. Send text message back to WhatsApp
     await sendWhatsAppMessage(chatId, cleanBotReply);
 
-    // 10. Send PDF file via Green-API if requested
-    if (shouldSendPdf) {
-      const pdfUrl = process.env.PUBLIC_MENU_PDF_URL || 'https://nori-crm.vercel.app/menu.pdf';
-      await sendWhatsAppFile(chatId, pdfUrl, '2026_меню.pdf', '2026 Меню');
+    // 10. Send PDF file via Green-API only if PUBLIC_MENU_PDF_URL is configured
+    if (shouldSendPdf && process.env.PUBLIC_MENU_PDF_URL) {
+      await sendWhatsAppFile(chatId, process.env.PUBLIC_MENU_PDF_URL, 'sushi_city_menu_2026.pdf', 'Меню SUSHI CITY');
     }
 
     return res.status(200).json({
       status: 'success',
       reply: cleanBotReply,
-      pdfSent: shouldSendPdf,
+      pdfSent: Boolean(shouldSendPdf && process.env.PUBLIC_MENU_PDF_URL),
       orderCreated: !!orderData
     });
 
@@ -416,25 +392,3 @@ ${menuFormatted}
     return res.status(500).json({ error: err.message || 'Internal server error' });
   }
 };
-
-async function sendWhatsAppFile(chatId, fileUrl, fileName, caption) {
-  const instanceId = process.env.GREEN_API_INSTANCE_ID;
-  const apiToken = process.env.GREEN_API_TOKEN;
-  if (!instanceId || !apiToken) return;
-
-  try {
-    const url = `https://7107.api.greenapi.com/waInstance${instanceId}/sendFileByUrl/${apiToken}`;
-    await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chatId: chatId,
-        urlFile: fileUrl,
-        fileName: fileName,
-        caption: caption
-      })
-    });
-  } catch (err) {
-    console.error('Green-API sendFileByUrl error:', err);
-  }
-}

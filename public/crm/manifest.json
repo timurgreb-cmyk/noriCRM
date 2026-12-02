@@ -1,12 +1,12 @@
 {
-  "name": "noriCRM - Панель Кассира",
-  "short_name": "noriCRM",
-  "description": "Рабочее место кассира для сервиса доставки суши Nori",
+  "name": "SUSHI CITY — Панель кассира",
+  "short_name": "SUSHI CITY",
+  "description": "Рабочее место кассира доставки SUSHI CITY",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#0b0f0d",
-  "theme_color": "#ff6b57",
+  "background_color": "#0E0F12",
+  "theme_color": "#0E0F12",
   "icons": [
     {
       "src": "icon-192.png",

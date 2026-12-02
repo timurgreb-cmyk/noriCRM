@@ -1,31 +1,5 @@
 // Green-API Status Notification Route
-
-async function sendWhatsAppMessage(chatId, message) {
-  const instanceId = process.env.GREEN_API_INSTANCE_ID;
-  const token = process.env.GREEN_API_TOKEN;
-
-  if (!instanceId || !token) {
-    console.warn('[Green-API] Instance ID or Token missing in process.env');
-    return false;
-  }
-
-  const url = `https://api.green-api.com/waInstance${instanceId}/sendMessage/${token}`;
-  
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chatId, message })
-    });
-
-    const data = await response.json();
-    console.log('[Green-API] Status notification response:', data);
-    return true;
-  } catch (err) {
-    console.error('[Green-API] Error sending status notification:', err);
-    return false;
-  }
-}
+const { sendWhatsAppMessage } = require('./_green-api');
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -41,37 +15,33 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { orderId, phone, status } = req.body || {};
+    const { orderId, phone, status, reason } = req.body || {};
 
     if (!orderId || !phone || !status) {
       return res.status(400).json({ error: 'orderId, phone, and status are required' });
     }
 
-    // Format phone to WhatsApp chatId if needed
-    let chatId = phone;
-    if (!chatId.includes('@c.us')) {
-      const cleanPhone = phone.replace(/[^0-9]/g, '');
-      chatId = `${cleanPhone}@c.us`;
-    }
-
     let messageText = '';
     if (status === 'ready' || status === 'accepted') {
-      messageText = `🎉 Ваш заказ #${orderId} принят кассиром и успешно оформлен! Мы уже собираем его и передадим курьеру. Спасибо за заказ в Nori! 🍣`;
+      messageText = `Ваш заказ #${orderId} принят кассиром SUSHI CITY! Кухня уже начала приготовление.`;
     } else if (status === 'completed') {
-      messageText = `✅ Ваш заказ #${orderId} выполнен и доставлен! Приятного аппетита! Будем рады вашему отзыву и новому заказу в Nori! 🍣`;
+      messageText = `Ваш заказ #${orderId} выполнен и передан клиенту. Приятного аппетита! Спасибо, что выбрали SUSHI CITY.`;
+    } else if (status === 'cancelled') {
+      const reasonPart = reason ? ` Причина: ${reason}.` : '';
+      messageText = `Ваш заказ #${orderId} в SUSHI CITY был отменён.${reasonPart} Если возникли вопросы, напишите нам в ответ.`;
     } else {
-      messageText = `Статус вашего заказа #${orderId} обновлен: ${status}. С уважением, суши-бар Nori! 🍣`;
+      messageText = `Статус вашего заказа #${orderId} в SUSHI CITY обновлён: ${status}.`;
     }
 
-    const sent = await sendWhatsAppMessage(chatId, messageText);
+    const result = await sendWhatsAppMessage(phone, messageText);
 
     return res.status(200).json({
       success: true,
-      sent: sent,
-      orderId: orderId,
-      message: messageText
+      sent: Boolean(result.sent),
+      statusCode: result.statusCode || 0,
+      orderId,
+      message: messageText,
     });
-
   } catch (err) {
     console.error('Error in notify-status:', err);
     return res.status(500).json({ error: err.message || 'Internal server error' });

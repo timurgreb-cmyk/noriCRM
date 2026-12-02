@@ -9,6 +9,8 @@ let PORT = process.env.PORT || 3000;
 const configHandler = require('./api/config');
 const testChatHandler = require('./api/test-chat');
 const notifyStatusHandler = require('./api/notify-status');
+const sendWhatsappHandler = require('./api/send-whatsapp');
+const verifyPinHandler = require('./api/verify-pin');
 const webhookHandler = require('./api/webhook');
 
 // MIME types for static files
@@ -28,7 +30,6 @@ const MIME_TYPES = {
 
 function startServer(portToUse) {
   const server = http.createServer((req, res) => {
-    // Augment res object for Express/Vercel compatibility
     res.status = function(statusCode) {
       res.statusCode = statusCode;
       return res;
@@ -50,7 +51,6 @@ function startServer(portToUse) {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname;
 
-    // Body parser helper for POST requests
     let bodyData = '';
     req.on('data', chunk => { bodyData += chunk; });
     req.on('end', async () => {
@@ -63,22 +63,26 @@ function startServer(portToUse) {
       }
 
       // 1. API Route Routing
-      if (pathname === '/api/config') {
-        return configHandler(req, res);
-      }
-      if (pathname === '/api/test-chat') {
-        return testChatHandler(req, res);
-      }
-      if (pathname === '/api/notify-status') {
-        return notifyStatusHandler(req, res);
-      }
-      if (pathname === '/api/webhook') {
-        return webhookHandler(req, res);
+      if (pathname === '/api/config') return configHandler(req, res);
+      if (pathname === '/api/test-chat') return testChatHandler(req, res);
+      if (pathname === '/api/notify-status') return notifyStatusHandler(req, res);
+      if (pathname === '/api/send-whatsapp') return sendWhatsappHandler(req, res);
+      if (pathname === '/api/verify-pin') return verifyPinHandler(req, res);
+      if (pathname === '/api/webhook') return webhookHandler(req, res);
+
+      // 2. Rewrite rules mirroring Vercel routes
+      let relPath = pathname;
+      if (relPath === '/' || relPath === '/crm' || relPath === '/crm/' || relPath === '/pos') {
+        relPath = '/index.html';
+      } else if (relPath.startsWith('/crm/')) {
+        relPath = relPath.slice('/crm'.length);
+      } else if (relPath === '/order' || relPath === '/menu') {
+        relPath = '/order.html';
+      } else if (relPath.startsWith('/menu2026/') || relPath.startsWith('/order/')) {
+        relPath = '/public' + relPath;
       }
 
-      // 2. Static Files Serving
-      let filePath = path.join(__dirname, pathname === '/' ? 'index.html' : pathname);
-      
+      const filePath = path.join(__dirname, relPath);
       if (!filePath.startsWith(__dirname)) {
         res.statusCode = 403;
         return res.end('Forbidden');
@@ -94,9 +98,7 @@ function startServer(portToUse) {
         const ext = path.extname(filePath).toLowerCase();
         const contentType = MIME_TYPES[ext] || 'application/octet-stream';
         res.setHeader('Content-Type', contentType);
-
-        const stream = fs.createReadStream(filePath);
-        stream.pipe(res);
+        fs.createReadStream(filePath).pipe(res);
       });
     });
   });
@@ -111,12 +113,12 @@ function startServer(portToUse) {
   });
 
   server.listen(portToUse, '127.0.0.1', () => {
-    console.log(`\n==================================================`);
-    console.log(`🚀 CRM сервер noriCRM успешно запущен локально!`);
-    console.log(`==================================================`);
-    console.log(`💻 Планшет Кассира:        http://localhost:${portToUse}`);
-    console.log(`🤖 ИИ Клиент-Чат (Эмулятор): http://localhost:${portToUse}/api/test-chat`);
-    console.log(`==================================================\n`);
+    console.log('\n==================================================');
+    console.log('SUSHI CITY CRM сервер запущен локально:');
+    console.log(`Витрина заказа:             http://localhost:${portToUse}/order`);
+    console.log(`Планшет кассира:            http://localhost:${portToUse}/crm/`);
+    console.log(`Эмулятор ИИ-бота:           http://localhost:${portToUse}/api/test-chat`);
+    console.log('==================================================\n');
   });
 }
 

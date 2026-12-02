@@ -3,11 +3,14 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
+  "redirects": [
+    { "source": "/crm", "destination": "/crm/", "permanent": false },
+    { "source": "/pos", "destination": "/crm/", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/order", "destination": "/order.html" },
     { "source": "/menu", "destination": "/order.html" },
-    { "source": "/crm", "destination": "/crm/index.html" },
-    { "source": "/pos", "destination": "/crm/index.html" },
+    { "source": "/crm/", "destination": "/crm/index.html" },
     { "source": "/public/:path*", "destination": "/:path*" }
   ],
   "headers": [
@@ -17,6 +20,10 @@
     },
     {
       "source": "/(index\\.html|order\\.html|order/.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/crm/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     }
   ]

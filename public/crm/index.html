@@ -1,216 +1,463 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>noriCRM — Панель Кассира</title>
-  
-  <!-- PWA Metadata -->
-  <meta name="theme-color" content="#ff6b57">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  
-  <!-- Stylesheets -->
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('sushicity-cashier-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = savedTheme;
+      }
+    } catch (e) {}
+  </script>
+  <title>SUSHI CITY — Панель кассира</title>
+  <meta name="theme-color" content="#0E0F12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/crm/manifest.json?v=202623" />
+  <link rel="icon" type="image/svg+xml" href="/menu2026/logo-badge.svg?v=202623" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/crm/style.css?v=202623" />
 </head>
 <body>
-
   <!-- Top App Bar -->
   <header class="app-header">
-    <div class="brand">
-      <div class="brand-logo">N</div>
-      <h1 class="brand-name">nori<span>CRM</span></h1>
+    <div class="brand-wrap">
+      <div class="brand">
+        <img class="brand-emblem" src="/menu2026/logo-badge.svg?v=202623" alt="" width="38" height="38" />
+        <div class="brand-titles">
+          <h1 class="brand-name">SUSHI <span>CITY</span></h1>
+          <span class="brand-role">Касса</span>
+        </div>
+      </div>
+      <div class="conn-pill" id="connection-status" title="Статус подключения к базе">
+        <span class="conn-dot"></span>
+        <span class="conn-text" id="connection-text">Подключение...</span>
+      </div>
     </div>
-    
-    <div class="header-controls">
-      <!-- Simulator Buttons -->
-      <button class="btn btn-primary" style="background: #25D366; border-color: #25D366; color: white;" onclick="openWhatsAppChatsModal()">💬 WhatsApp Диалоги <span id="whatsapp-unread-badge" style="display:none; background: #ef5350; color: white; border-radius: 10px; padding: 2px 6px; font-size: 0.75rem; margin-left: 4px;">0</span></button>
-      <button class="btn btn-wasabi" onclick="openChatModal()">🤖 Чат ИИ</button>
-      <button class="btn btn-primary" onclick="generateMockOrder()">⚡ Новый заказ</button>
-      <button class="btn btn-secondary" onclick="testSound()">🔔 Тест звука</button>
-      <button class="btn btn-primary" id="btn-sound-toggle" onclick="toggleSound()">🔊 Звук: Вкл</button>
-      
 
-      
-      <!-- Live Clock -->
+    <div class="header-controls">
+      <button type="button" class="btn btn-accent" id="btn-new-phone-order">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span>Заказ по телефону</span>
+      </button>
+
+      <button type="button" class="btn btn-wa" id="btn-wa-chats">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span>WhatsApp чаты</span>
+        <span class="badge-pill" id="whatsapp-unread-badge" hidden>0</span>
+      </button>
+
+      <button type="button" class="btn btn-surface" id="btn-sound-toggle" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="sound-toggle-label">Звук: Вкл</span>
+      </button>
+
+      <button type="button" class="btn btn-surface" id="btn-theme-toggle" aria-label="Переключить тему оформления">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="theme-toggle-label">Светлая</span>
+      </button>
+
+      <div class="tools-wrap">
+        <button type="button" class="btn btn-surface" id="btn-tools-menu" popovertarget="tools-popover" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>
+          <span>Инструменты</span>
+        </button>
+        <div id="tools-popover" popover class="tools-menu" role="menu">
+          <button type="button" class="tools-menu__item" role="menuitem" id="tool-mock-order">Создать тестовый заказ</button>
+          <button type="button" class="tools-menu__item" role="menuitem" id="tool-test-sound">Проверить звук</button>
+          <button type="button" class="tools-menu__item" role="menuitem" id="tool-ai-chat">Эмулятор ИИ-чата</button>
+          <a class="tools-menu__item" role="menuitem" href="/order" target="_blank" rel="noopener">Открыть сайт заказа</a>
+          <button type="button" class="tools-menu__item tools-menu__item--danger" role="menuitem" id="tool-clear-local">Сбросить локальные тесты</button>
+        </div>
+      </div>
+
       <div class="time-display" id="current-time">00:00:00</div>
     </div>
   </header>
 
-  <!-- Statistics Overview -->
-  <section class="stats-bar">
+  <!-- Audio Autoplay Unlock Banner (tablets require one tap per shift) -->
+  <div class="audio-unlock-banner" id="audio-unlock-banner" hidden>
+    <span>Чтобы планшет гарантированно звонил при поступлении заказа, активируйте звук на смену</span>
+    <button type="button" class="btn btn-accent btn-sm" id="btn-unlock-audio">Включить звук смены</button>
+  </div>
+
+  <!-- Urgent Repeating-Alarm Banner -->
+  <div class="alarm-banner" id="alarm-banner" hidden>
+    <div class="alarm-banner__left">
+      <span class="alarm-banner__dot" aria-hidden="true"></span>
+      <span id="alarm-banner-text">Новых непринятых заказов: 0 — ожидают подтверждения</span>
+    </div>
+    <button type="button" class="btn btn-surface btn-sm" id="btn-mute-alarm">Приглушить сигнал</button>
+  </div>
+
+  <!-- Shift KPI Bar -->
+  <section class="stats-bar" aria-label="Показатели смены">
     <div class="stat-card">
       <span class="stat-label">Заказов сегодня</span>
       <span class="stat-value" id="stat-orders-today">0</span>
-      <span class="stat-trend">▲ 100% сегодня</span>
+      <span class="stat-sub" id="stat-active-sub">Активных: 0</span>
     </div>
-    
-    <div class="stat-card accent-salmon">
-      <span class="stat-label">Выручка за сегодня</span>
+
+    <div class="stat-card stat-card--accent">
+      <span class="stat-label">Выручка сегодня</span>
       <span class="stat-value" id="stat-revenue-today">0 ₸</span>
-      <span class="stat-trend">▲ с кассы CRM</span>
+      <span class="stat-sub" id="stat-pipeline-sub">В работе: 0 ₸</span>
     </div>
-    
+
+    <div class="stat-card">
+      <span class="stat-label">Kaspi / Наличные</span>
+      <div class="stat-split" id="stat-pay-split">
+        <div class="stat-split__row"><span>Kaspi:</span><strong id="stat-kaspi-today">0 ₸</strong></div>
+        <div class="stat-split__row"><span>Нал:</span><strong id="stat-cash-today">0 ₸</strong></div>
+      </div>
+    </div>
+
     <div class="stat-card">
       <span class="stat-label">Средний чек</span>
       <span class="stat-value" id="stat-avg-check">0 ₸</span>
-      <span class="stat-trend">средний показатель</span>
+      <span class="stat-sub">по заказам смены</span>
     </div>
-    
-    <div class="stat-card accent-wasabi">
-      <span class="stat-label">Выполнено заказов</span>
+
+    <div class="stat-card stat-card--green">
+      <span class="stat-label">Выполнено</span>
       <span class="stat-value" id="stat-completed-today">0</span>
-      <span class="stat-trend">доставлено клиентам</span>
+      <span class="stat-sub" id="stat-cancelled-sub">Отменено: 0</span>
     </div>
   </section>
 
-  <!-- Main Kanban Board -->
+  <!-- Filter & Search Toolbar -->
+  <div class="board-toolbar">
+    <div class="search-box">
+      <svg class="search-box__ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input
+        type="search"
+        id="order-search"
+        class="search-box__input"
+        placeholder="Поиск по #номеру, имени, телефону, адресу или блюду..."
+        autocomplete="off"
+      />
+    </div>
+    <div class="filter-pills" role="group" aria-label="Фильтр заказов">
+      <button type="button" class="filter-pill is-active" data-filter="all">Все</button>
+      <button type="button" class="filter-pill" data-filter="delivery">Доставка</button>
+      <button type="button" class="filter-pill" data-filter="pickup">Самовывоз</button>
+      <button type="button" class="filter-pill" data-filter="unpaid">Не оплачено</button>
+      <button type="button" class="filter-pill" data-filter="preorder">Предзаказ</button>
+    </div>
+  </div>
+
+  <!-- Main 3-Column Kanban Board -->
   <main class="dashboard-board">
-    <!-- NEW ORDERS COLUMN -->
-    <div class="board-column col-new">
+    <section class="board-column col-new" aria-label="Новые заказы">
       <div class="column-header">
-        <h2 class="column-title">🍕 Новые</h2>
+        <h2 class="column-title">Новые</h2>
         <span class="column-count" id="count-new">0</span>
       </div>
-      <div class="order-list" id="list-new">
-        <!-- Rendered dynamically from JS -->
-      </div>
-    </div>
+      <div class="order-list" id="list-new"></div>
+    </section>
 
-    <!-- READY COLUMN -->
-    <div class="board-column col-ready">
+    <section class="board-column col-ready" aria-label="Заказы в работе">
       <div class="column-header">
-        <h2 class="column-title">📦 Активные</h2>
+        <h2 class="column-title">В работе</h2>
         <span class="column-count" id="count-ready">0</span>
       </div>
-      <div class="order-list" id="list-ready">
-        <!-- Rendered dynamically from JS -->
-      </div>
-    </div>
+      <div class="order-list" id="list-ready"></div>
+    </section>
 
-    <!-- COMPLETED COLUMN -->
-    <div class="board-column col-completed">
-      <div class="column-header">
-        <h2 class="column-title">✅ Завершенные</h2>
-        <span class="column-count" id="count-completed">0</span>
+    <section class="board-column col-completed" aria-label="Завершённые и отменённые заказы">
+      <div class="column-header column-header--tabs">
+        <div class="col-tabs" role="tablist" aria-label="Архив заказов">
+          <button type="button" class="col-tab is-active" role="tab" aria-selected="true" data-col3-tab="completed">
+            Завершённые <span class="col-tab__count" id="count-completed">0</span>
+          </button>
+          <button type="button" class="col-tab" role="tab" aria-selected="false" data-col3-tab="cancelled">
+            Отменённые <span class="col-tab__count" id="count-cancelled">0</span>
+          </button>
+        </div>
       </div>
-      <div class="order-list" id="list-completed">
-        <!-- Rendered dynamically from JS -->
-      </div>
-    </div>
+      <div class="order-list" id="list-completed"></div>
+    </section>
   </main>
 
-  <!-- Details Modal -->
-  <div class="modal-overlay" id="details-modal">
-    <div class="modal-container">
-      <div class="modal-header">
-        <h2 class="modal-title">Детали заказа <span id="modal-order-id">#0</span></h2>
-        <button class="modal-close" onclick="closeModal()">&times;</button>
+  <!-- Order Details Dialog -->
+  <dialog id="details-dialog" class="crm-dialog" closedby="any" aria-labelledby="details-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 class="dialog-title" id="details-dialog-title">Заказ #<span id="modal-order-id">0</span></h1>
+          <div class="dialog-subtitle" id="modal-order-meta">Только что</div>
+        </div>
+        <div class="dialog-header-actions">
+          <button type="button" class="paid-toggle-btn" id="modal-paid-toggle" onclick="toggleCurrentOrderPaid()">Ждёт оплату</button>
+          <button type="button" class="dialog-close" command="close" commandfor="details-dialog" aria-label="Закрыть">✕</button>
+        </div>
       </div>
-      <div class="modal-body">
-        
-        <div class="modal-section">
-          <span class="modal-section-title">Имя клиента</span>
-          <div class="detail-value" id="detail-name">-</div>
-        </div>
 
-        <div class="modal-section">
-          <span class="modal-section-title">Телефон (нажмите для копирования)</span>
-          <div class="detail-value copyable" id="detail-phone">
-            <span>-</span>
-            <span class="copy-icon">копировать</span>
+      <div class="dialog-body">
+        <div class="detail-badges" id="detail-badges-row"></div>
+
+        <div class="detail-grid">
+          <div class="detail-card">
+            <span class="detail-card__label">Клиент</span>
+            <div class="detail-card__val" id="detail-name">-</div>
+          </div>
+
+          <div class="detail-card">
+            <span class="detail-card__label">Телефон</span>
+            <div class="detail-card__phone-row">
+              <button type="button" class="detail-copy-val" id="detail-phone">-</button>
+              <a class="wa-mini-link" id="detail-wa-link" href="#" target="_blank" rel="noopener">WhatsApp</a>
+            </div>
+          </div>
+
+          <div class="detail-card detail-card--wide">
+            <span class="detail-card__label">Адрес / получение</span>
+            <button type="button" class="detail-copy-val" id="detail-address">-</button>
+          </div>
+
+          <div class="detail-card">
+            <span class="detail-card__label">Оплата и сдача</span>
+            <div class="detail-card__val" id="detail-payment">-</div>
+          </div>
+
+          <div class="detail-card">
+            <span class="detail-card__label">Приборы и время</span>
+            <div class="detail-card__val" id="detail-time-cutlery">-</div>
           </div>
         </div>
 
-        <div class="modal-section">
-          <span class="modal-section-title">Адрес доставки (нажмите для копирования)</span>
-          <div class="detail-value copyable" id="detail-address">
-            <span>-</span>
-            <span class="copy-icon">копировать</span>
-          </div>
+        <div class="detail-comment-box" id="detail-comment-wrap" hidden>
+          <span class="detail-card__label">Комментарий клиента</span>
+          <div class="detail-comment-text" id="detail-comment">-</div>
+        </div>
+
+        <div class="detail-comment-box detail-comment-box--cancel" id="detail-cancel-reason-wrap" hidden>
+          <span class="detail-card__label">Причина отмены</span>
+          <div class="detail-comment-text" id="detail-cancel-reason">-</div>
         </div>
 
         <div class="modal-section">
-          <span class="modal-section-title">Корзина товаров</span>
-          <div class="modal-items-list" id="modal-items-list">
-            <!-- Rendered dynamically -->
-          </div>
+          <span class="detail-card__label">Состав заказа</span>
+          <div class="modal-items-list" id="modal-items-list"></div>
         </div>
 
         <div class="modal-total-bar">
-          <span class="modal-total-label">Сумма к оплате</span>
+          <span class="modal-total-label">Итого к оплате</span>
           <span class="modal-total-value" id="modal-total-val">0 ₸</span>
         </div>
 
+        <!-- Inline Cancel Reason Box -->
+        <div class="cancel-panel" id="cancel-reason-panel" hidden>
+          <label class="detail-card__label" for="cancel-reason-input">Укажите причину отмены</label>
+          <div class="cancel-presets">
+            <button type="button" class="cancel-preset" data-cancel-preset="Клиент отменил заказ">Клиент отменил</button>
+            <button type="button" class="cancel-preset" data-cancel-preset="Не дозвонились до клиента">Не дозвонились</button>
+            <button type="button" class="cancel-preset" data-cancel-preset="Дубль заказа">Дубль</button>
+            <button type="button" class="cancel-preset" data-cancel-preset="Нет ингредиентов / стоп-лист">Стоп-лист</button>
+          </div>
+          <input type="text" id="cancel-reason-input" class="crm-input" placeholder="Причина отмены..." />
+          <div class="cancel-panel__actions">
+            <button type="button" class="btn btn-surface" onclick="hideCancelPanel()">Назад</button>
+            <button type="button" class="btn btn-danger" onclick="confirmCancelOrder()">Подтвердить отмену</button>
+          </div>
+        </div>
       </div>
-      <div class="modal-footer" id="modal-actions-container">
-        <!-- Filled based on context -->
+
+      <div class="dialog-footer" id="modal-actions-container"></div>
+    </div>
+  </dialog>
+
+  <!-- Manual Phone Order Builder Dialog -->
+  <dialog id="phone-order-dialog" class="crm-dialog crm-dialog--wide" closedby="any" aria-labelledby="phone-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 class="dialog-title" id="phone-dialog-title">Новый заказ по телефону</h1>
+          <div class="dialog-subtitle">Меню SUSHI CITY · Быстрое оформление кассиром</div>
+        </div>
+        <button type="button" class="dialog-close" command="close" commandfor="phone-order-dialog" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="phone-builder">
+        <!-- Left Column: Menu Browser -->
+        <div class="phone-menu-pane">
+          <input type="search" id="phone-menu-search" class="crm-input" placeholder="Поиск блюда в меню..." autocomplete="off" />
+          <div class="phone-cats" id="phone-menu-cats"></div>
+          <div class="phone-menu-grid" id="phone-menu-grid"></div>
+        </div>
+
+        <!-- Right Column: Cart & Order Form -->
+        <form class="phone-form-pane" id="phone-order-form" novalidate>
+          <div class="phone-cart-box">
+            <div class="phone-cart-head">
+              <span class="detail-card__label">Позиции в заказе</span>
+              <span class="phone-cart-sum" id="phone-cart-sum">0 ₸</span>
+            </div>
+            <div class="phone-cart-list" id="phone-cart-list">
+              <div class="empty-state">Выберите блюда слева</div>
+            </div>
+          </div>
+
+          <div class="phone-fields">
+            <div class="phone-row-2">
+              <div>
+                <label class="detail-card__label" for="po-name">Имя клиента *</label>
+                <input type="text" id="po-name" class="crm-input" required placeholder="Айдана" />
+              </div>
+              <div>
+                <label class="detail-card__label" for="po-phone">Телефон *</label>
+                <input type="tel" id="po-phone" class="crm-input" required inputmode="tel" placeholder="+7 (707) 000-00-00" />
+              </div>
+            </div>
+
+            <div class="phone-row-2">
+              <div>
+                <span class="detail-card__label">Получение</span>
+                <div class="mini-switch">
+                  <button type="button" class="mini-switch__btn is-active" data-po-delivery="delivery">Доставка</button>
+                  <button type="button" class="mini-switch__btn" data-po-delivery="pickup">Самовывоз</button>
+                </div>
+              </div>
+              <div>
+                <span class="detail-card__label">Оплата</span>
+                <div class="mini-switch">
+                  <button type="button" class="mini-switch__btn is-active" data-po-pay="kaspi">Kaspi</button>
+                  <button type="button" class="mini-switch__btn" data-po-pay="cash">Наличные</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="po-address-block">
+              <label class="detail-card__label" for="po-address">Улица и дом *</label>
+              <input type="text" id="po-address" class="crm-input" placeholder="пр. Абая, 150" />
+              <div class="phone-row-4">
+                <input type="text" id="po-entrance" class="crm-input crm-input--sm" placeholder="Подъезд" />
+                <input type="text" id="po-floor" class="crm-input crm-input--sm" placeholder="Этаж" />
+                <input type="text" id="po-apt" class="crm-input crm-input--sm" placeholder="Кв." />
+                <input type="text" id="po-intercom" class="crm-input crm-input--sm" placeholder="Домофон" />
+              </div>
+            </div>
+
+            <div id="po-cash-block" hidden>
+              <label class="detail-card__label" for="po-cash-change">Сдача с суммы (₸, пусто = без сдачи)</label>
+              <input type="text" id="po-cash-change" class="crm-input crm-input--sm" inputmode="numeric" placeholder="Например: 10000" />
+            </div>
+
+            <div class="phone-row-2">
+              <div>
+                <label class="detail-card__label" for="po-cutlery">Приборы (персон)</label>
+                <input type="number" id="po-cutlery" class="crm-input crm-input--sm" min="0" max="30" value="2" />
+              </div>
+              <div>
+                <label class="detail-card__label" for="po-time">Время доставки</label>
+                <input type="text" id="po-time" class="crm-input crm-input--sm" value="Как можно скорее" placeholder="Как можно скорее / 19:30" />
+              </div>
+            </div>
+
+            <div>
+              <label class="detail-card__label" for="po-comment">Комментарий</label>
+              <input type="text" id="po-comment" class="crm-input crm-input--sm" placeholder="Пожелания, код домофона..." />
+            </div>
+
+            <div class="phone-checks">
+              <label class="crm-check"><input type="checkbox" id="po-paid" /> Уже оплачено (Kaspi / касса)</label>
+              <label class="crm-check"><input type="checkbox" id="po-in-work" checked /> Сразу отправить в работу</label>
+            </div>
+          </div>
+
+          <div class="cancel-panel__actions">
+            <button type="button" class="btn btn-surface" command="close" commandfor="phone-order-dialog">Отмена</button>
+            <button type="submit" class="btn btn-accent">Создать заказ</button>
+          </div>
+        </form>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- AI Chat Simulation Modal -->
-  <div class="modal-overlay" id="chat-modal">
-    <div class="modal-container" style="max-width: 500px;">
-      <div class="modal-header">
-        <h2 class="modal-title">💬 Чат с ИИ-Консультантом (Gemini 2.5)</h2>
-        <button class="modal-close" onclick="closeChatModal()">&times;</button>
+  <!-- AI Chat Simulation Dialog -->
+  <dialog id="chat-dialog" class="crm-dialog" closedby="any" aria-labelledby="chat-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h1 class="dialog-title" id="chat-dialog-title">Эмулятор ИИ-консультанта</h1>
+          <div class="dialog-subtitle">Проверка сценариев ответа, чеков Kaspi и перевода на оператора</div>
+        </div>
+        <button type="button" class="dialog-close" command="close" commandfor="chat-dialog" aria-label="Закрыть">✕</button>
       </div>
-      <div class="modal-body" style="padding: 1.25rem;">
-        <div id="modal-chat-box" style="height: 320px; overflow-y: auto; background: rgba(22, 38, 28, 0.02); border: 1px solid rgba(22, 38, 28, 0.08); border-radius: 12px; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem;">
-          <div style="font-size: 0.85rem; color: var(--color-text-secondary); background: rgba(22, 38, 28, 0.04); padding: 0.6rem; border-radius: 8px; text-align: center;">
-            Напишите сообщение от лица клиента (на русском или казахском), чтобы проверить работу Gemini 2.5 Flash!
+      <div class="dialog-body">
+        <div id="modal-chat-box" class="chat-sim-box">
+          <div class="chat-sim-intro">
+            Напишите сообщение от лица клиента (на русском или казахском), чтобы проверить работу ИИ-бота.
           </div>
         </div>
-        <div class="modal-footer" style="flex-direction: column; gap: 0.5rem;">
-          <div style="display: flex; gap: 0.5rem; width: 100%;">
-            <input type="text" id="chat-modal-input" placeholder="Напишите сообщение боту..." style="flex: 1; padding: 0.7rem; border: 1px solid #ccc; border-radius: 8px;" onkeypress="if(event.key==='Enter') sendModalChatMessage()">
-            <button class="btn btn-wasabi" onclick="sendModalChatMessage()">Отправить</button>
-          </div>
-          <div style="display: flex; gap: 0.5rem; width: 100%;">
-            <button class="btn btn-secondary" style="flex: 1; font-size: 0.8rem; padding: 0.4rem;" onclick="sendSimulatedKaspiReceipt()">📎 Чек Kaspi</button>
-            <button class="btn btn-secondary" style="flex: 1; font-size: 0.8rem; padding: 0.4rem;" onclick="sendSimulatedVoiceNote()">🎙️ Голосовое</button>
-            <button class="btn btn-secondary" style="flex: 1; font-size: 0.8rem; padding: 0.4rem; border-color: #ef5350; color: #c62828;" onclick="sendSimulatedHumanRequest()">🙋 Позвать человека</button>
-          </div>
+      </div>
+      <div class="dialog-footer dialog-footer--stack">
+        <div class="chat-input-row">
+          <input type="text" id="chat-modal-input" class="crm-input" placeholder="Напишите сообщение боту..." onkeypress="if(event.key==='Enter') sendModalChatMessage()" />
+          <button type="button" class="btn btn-accent" onclick="sendModalChatMessage()">Отправить</button>
+        </div>
+        <div class="chat-sim-presets">
+          <button type="button" class="btn btn-surface btn-sm" onclick="sendSimulatedKaspiReceipt()">Чек Kaspi</button>
+          <button type="button" class="btn btn-surface btn-sm" onclick="sendSimulatedVoiceNote()">Голосовое</button>
+          <button type="button" class="btn btn-surface btn-sm" onclick="sendSimulatedHumanRequest()">Позвать оператора</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- WhatsApp Operator Dialog -->
+  <dialog id="whatsapp-chats-dialog" class="crm-dialog crm-dialog--wide" closedby="any" aria-labelledby="wa-dialog-title">
+    <div class="dialog-shell dialog-shell--tall">
+      <div class="dialog-header dialog-header--wa">
+        <div>
+          <h1 class="dialog-title" id="wa-dialog-title">WhatsApp оператор (Касса)</h1>
+          <div class="dialog-subtitle">Диалоги с клиентами и перехват управления у ИИ-бота</div>
+        </div>
+        <button type="button" class="dialog-close" command="close" commandfor="whatsapp-chats-dialog" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="wa-layout">
+        <div class="wa-threads" id="whatsapp-threads-list">
+          <div class="empty-state">Загрузка диалогов...</div>
+        </div>
+        <div class="wa-detail" id="whatsapp-chat-detail">
+          <div class="empty-state" style="margin:auto;">Выберите диалог слева для переписки с клиентом</div>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 
-  <!-- WhatsApp Manager Modal for Cashier -->
-  <div class="modal-overlay" id="whatsapp-chats-modal">
-    <div class="modal-container" style="max-width: 850px; height: 80vh; display: flex; flex-direction: column;">
-      <div class="modal-header" style="background: #25D366; color: white;">
-        <h2 class="modal-title" style="color: white; display: flex; align-items: center; gap: 0.5rem;">
-          📱 WhatsApp Оператор (Касса)
-        </h2>
-        <button class="modal-close" onclick="closeWhatsAppChatsModal()" style="color: white;">&times;</button>
-      </div>
-      <div class="modal-body" style="display: flex; gap: 1rem; padding: 0; flex: 1; overflow: hidden;">
-        
-        <!-- Left Column: Conversations List -->
-        <div style="width: 32%; border-right: 1px solid rgba(22, 38, 28, 0.1); overflow-y: auto; background: rgba(22, 38, 28, 0.02);" id="whatsapp-threads-list">
-          <div style="padding: 1rem; text-align: center; color: #888; font-size: 0.85rem;">Загрузка диалогов...</div>
+  <!-- PIN Lock Dialog (shown only when CASHIER_PIN is set on server) -->
+  <dialog id="pin-dialog" class="crm-dialog crm-dialog--sm" aria-labelledby="pin-dialog-title">
+    <form class="dialog-shell" id="pin-form">
+      <div class="dialog-header">
+        <div>
+          <h1 class="dialog-title" id="pin-dialog-title">Вход в кассу SUSHI CITY</h1>
+          <div class="dialog-subtitle">Введите PIN-код смены для доступа к заказам</div>
         </div>
-
-        <!-- Right Column: Active Conversation Chat & Actions -->
-        <div style="flex: 1; display: flex; flex-direction: column; height: 100%; background: #fff;" id="whatsapp-chat-detail">
-          <div style="padding: 2rem; text-align: center; color: #888; margin: auto;">
-            Выберите диалог слева для переписки с клиентом
-          </div>
-        </div>
-
       </div>
-    </div>
-  </div>
+      <div class="dialog-body">
+        <label class="detail-card__label" for="pin-input">PIN-код</label>
+        <input type="password" id="pin-input" class="crm-input" inputmode="numeric" autocomplete="current-password" placeholder="••••" required autofocus />
+        <div class="pin-error" id="pin-error" hidden></div>
+      </div>
+      <div class="dialog-footer">
+        <button type="submit" class="btn btn-accent" id="pin-submit-btn">Войти</button>
+      </div>
+    </form>
+  </dialog>
 
-  <!-- Toast Notification Area -->
-  <div id="toast-container"></div>
+  <!-- Toast Container -->
+  <div id="toast-container" aria-live="polite"></div>
 
-  <!-- Scripts -->
+  <!-- Dedicated 80mm Thermal Print Receipt -->
+  <section id="print-receipt-area" class="print-receipt" aria-hidden="true"></section>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script src="/crm/app.js?v=202623"></script>
 </body>
 </html>

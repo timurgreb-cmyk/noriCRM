@@ -4,6 +4,7 @@
 
 :root {
   color-scheme: dark;
+  --font-poster: "Alumni Sans", "Oswald", "Montserrat", system-ui, sans-serif;
   --bg: #0e0f12;
   --surface: #15171c;
   --card: #1b1e24;
@@ -70,11 +71,11 @@ a { color: inherit; }
 .menu-search__clear[hidden] { display: none; }
 
 .section-heading {
-  font-family: "Montserrat", system-ui, sans-serif;
-  font-weight: 900;
-  font-size: clamp(1.65rem, 6.2vw, 2.35rem);
-  letter-spacing: -0.02em;
-  line-height: 1.08;
+  font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: clamp(2.4rem, 8.5vw, 3.3rem);
+  letter-spacing: 0.03em;
+  line-height: 0.94;
   margin: 0;
   text-align: center;
   text-transform: uppercase;
@@ -241,9 +242,9 @@ a { color: inherit; }
   align-items: center;
   gap: 10px;
   text-decoration: none;
-  font-family: "Montserrat", system-ui, sans-serif;
+  font-family: var(--font-poster);
   font-weight: 900;
-  font-size: 1.05rem;
+  font-size: 1.45rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -339,24 +340,30 @@ a { color: inherit; }
   flex: none;
   border-radius: 50%;
 }
+.hero__logo-full {
+  width: min(320px, 82vw);
+  height: auto;
+  display: block;
+}
 .hero__wordmark {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  line-height: 0.92;
-  font-family: "Montserrat", system-ui, sans-serif;
+  line-height: 0.84;
+  font-family: var(--font-poster);
   font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 .hero__wordmark-top {
-  font-size: clamp(2rem, 8vw, 2.7rem);
+  font-size: clamp(2.85rem, 11vw, 4.1rem);
   color: #ffffff;
 }
 .hero__wordmark-bottom {
-  font-size: clamp(2rem, 8vw, 2.7rem);
+  font-size: clamp(2.85rem, 11vw, 4.1rem);
   color: var(--accent);
-  letter-spacing: 0.11em;
+  letter-spacing: 0.08em;
+  text-shadow: 0 6px 26px rgb(242 80 27 / 0.45);
 }
 
 .hero__tagline {
@@ -522,10 +529,12 @@ a { color: inherit; }
 .cat:hover .cat__img img { scale: 1.06; }
 .cat__body { padding: 11px 12px 13px; }
 .cat__title {
-  font-family: "Montserrat", system-ui, sans-serif;
+  font-family: var(--font-poster);
   font-weight: 800;
-  font-size: 0.95rem;
-  line-height: 1.18;
+  font-size: 1.38rem;
+  letter-spacing: 0.025em;
+  line-height: 0.98;
+  text-transform: uppercase;
   margin: 0;
   color: var(--ink);
 }
@@ -560,7 +569,7 @@ a { color: inherit; }
   padding: 16px;
 }
 .cat--wide .cat__title {
-  font-size: 1.25rem;
+  font-size: 1.68rem;
   text-transform: uppercase;
 }
 .cat__pill {
@@ -601,7 +610,7 @@ a { color: inherit; }
     padding: 16px 20px;
   }
   .cat--desktop-wide .cat__title {
-    font-size: 1.15rem;
+    font-size: 1.55rem;
   }
 }
 
@@ -736,7 +745,8 @@ a { color: inherit; }
   margin-bottom: 16px;
   padding: 14px 16px;
   border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--card-elevated) 0%, var(--card) 100%);
+  background: radial-gradient(circle at 12% 50%, rgb(138 22 14 / 0.34), transparent 56%),
+              linear-gradient(135deg, var(--card-elevated) 0%, var(--card) 100%);
   border: 1.5px solid var(--border);
   border-left: 5px solid var(--accent);
   overflow: hidden;
@@ -756,12 +766,12 @@ a { color: inherit; }
   flex: none;
 }
 .section__title {
-  font-family: "Montserrat", system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 1.32rem;
+  font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: clamp(1.8rem, 5.2vw, 2.25rem);
   text-transform: uppercase;
-  letter-spacing: 0.02em;
-  line-height: 1.1;
+  letter-spacing: 0.03em;
+  line-height: 0.95;
   margin: 0;
   color: var(--ink);
 }
@@ -872,17 +882,26 @@ a { color: inherit; }
 }
 .card__body { padding: 10px 12px 4px; flex: 1; }
 .card__price {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #ff541e 0%, #dd360d 100%);
+  color: #ffffff;
   font-family: "Montserrat", system-ui, sans-serif;
   font-weight: 900;
-  font-size: 1.08rem;
-  color: var(--accent);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 12px -4px rgb(242 80 27 / 0.55);
 }
 .card__name {
   font-family: "Montserrat", system-ui, sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
   line-height: 1.24;
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--ink);
 }
 .card__weight {
@@ -1100,11 +1119,13 @@ dialog::backdrop {
 }
 .sheet__img img { width: 100%; height: 100%; object-fit: cover; }
 .sheet__title {
-  font-family: "Montserrat", system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 1.45rem;
+  font-family: var(--font-poster);
+  font-weight: 800;
+  font-size: 1.85rem;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
   margin: 0;
-  line-height: 1.15;
+  line-height: 0.98;
   padding-right: 40px;
 }
 .sheet__meta { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 10px; }
@@ -1298,8 +1319,82 @@ dialog::backdrop {
 .checkout-textarea::placeholder { color: var(--ink-muted); }
 .checkout-input:focus,
 .checkout-textarea:focus { border-color: var(--accent); }
-.checkout-input.is-invalid { border-color: var(--red); background: #261212; }
+:is(.checkout-input:user-invalid, .checkout-input.is-invalid) { border-color: var(--red); background: #261212; }
+.checkout-input--sm { font-size: 0.86rem; padding: 9px 10px; }
 .checkout-textarea { resize: vertical; min-height: 64px; }
+
+.checkout-field-err {
+  display: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #ffb4b4;
+}
+:is(.checkout-input:user-invalid, .checkout-input.is-invalid) + .checkout-field-err {
+  display: block;
+}
+
+.checkout-addr-subgrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+@media (max-width: 440px) {
+  .checkout-addr-subgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.cutlery-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border-strong);
+}
+.cutlery-sub {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+  margin-top: 1px;
+}
+
+.cash-change-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+.cash-change-wrap[hidden],
+.kaspi-note[hidden] { display: none; }
+.cash-change-wrap__label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.cash-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cash-chip {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cash-chip.is-active {
+  background: var(--accent-deep);
+  border-color: var(--accent);
+  color: #ffffff;
+}
 
 .delivery-switch {
   display: grid;
@@ -1339,6 +1434,11 @@ dialog::backdrop {
 }
 
 .kaspi-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
   padding: 10px 12px;
   border-radius: 12px;
   background: #271b10;
@@ -1349,6 +1449,19 @@ dialog::backdrop {
   line-height: 1.4;
 }
 .kaspi-note strong { color: #ffffff; }
+.kaspi-copy-btn {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 217, 168, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kaspi-copy-btn:hover { background: rgba(255, 255, 255, 0.16); }
 
 .slot-day-tabs {
   display: grid;

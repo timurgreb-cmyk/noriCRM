@@ -26,7 +26,7 @@ module.exports = async (req, res) => {
       <!DOCTYPE html>
       <html>
       <head>
-        <title>noriCRM AI Bot Simulator</title>
+        <title>SUSHI CITY AI Bot Simulator</title>
         <style>
           body { font-family: sans-serif; max-width: 600px; margin: 2rem auto; padding: 1rem; background: #faf9f6; }
           #chat { border: 1px solid #ccc; height: 350px; overflow-y: auto; padding: 1rem; background: #fff; border-radius: 8px; margin-bottom: 1rem; }
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
         </style>
       </head>
       <body>
-        <h2>🍣 noriCRM AI Bot Simulator</h2>
+        <h2>SUSHI CITY AI Bot Simulator</h2>
         <p>Тестовый эмулятор диалога ИИ-консультанта Gemini 2.5 Flash</p>
         <div id="chat"></div>
         <input type="text" id="userInput" placeholder="Напишите сообщение (на русском или казахском)..." onkeydown="if(event.key==='Enter') send()"/>
@@ -64,7 +64,7 @@ module.exports = async (req, res) => {
               });
               const data = await res.json();
               if (data.reply) {
-                chat.innerHTML += '<div class="msg bot"><b>ИИ-Бог:</b> ' + data.reply + (data.orderCreated ? '<br><b>[✅ ЗАКАЗ СОЗДАН В БАЗЕ!]</b>' : '') + '</div>';
+                chat.innerHTML += '<div class="msg bot"><b>ИИ-Бот:</b> ' + data.reply + (data.orderCreated ? '<br><b>[ЗАКАЗ СОЗДАН В БАЗЕ]</b>' : '') + '</div>';
               } else {
                 chat.innerHTML += '<div class="msg bot" style="color:red">Ошибка: ' + (data.error || 'Ошибка вызова API') + '</div>';
               }
@@ -109,14 +109,14 @@ module.exports = async (req, res) => {
     const { data: menuData } = await supabase.from('menu').select('name, price, category').eq('is_available', true);
     const menuFormatted = (menuData || []).map(item => `- ${item.name}: ${item.price}₸`).join('\n');
 
-    const systemInstruction = `Ты — оператор доставки суши и пиццы "Nori / Sushi City" в ЖК «Асыл Арман». Твоя цель — отвечать КРАЙНЕ коротко, четко и по-человечески, ровно так, как реально переписываются администраторы в WhatsApp.
+    const systemInstruction = `Ты — оператор доставки суши и пиццы "SUSHI CITY" в Алматы. Твоя цель — отвечать КРАЙНЕ коротко, четко и по-человечески, ровно так, как реально переписываются администраторы в WhatsApp.
 
 ПРИМЕРЫ НАСТОЯЩИХ ОТВЕТОВ ИЗ ЧАТА:
 - Казахский привет / просьба меню: "Саламатсыз ба! Мәзірді жібердім [SEND_MENU_PDF]"
 - Русский привет / просьба меню: "Здравствуйте! Вот наше меню [SEND_MENU_PDF]"
 - Запрос адреса: "Адрес?" или "Қай адрес?"
-- Выставление счета: "7390 тг. Оплата наличными или каспи Голдом +7(707)3767650 Айгерм А. Чек жібере аласыз ба?"
-- Подтверждение: "Кабылданды" или "Принято! Ожидание 30-40 минут."
+- Выставление счета: "7390 тг. Оплата наличными или каспи Голдом +7(707)3767650 Айгерим А. Чек жібере аласыз ба?"
+- Подтверждение: "Кабылданды" или "Принято! Ожидание 30-45 минут."
 
 ПРАВИЛА ОБЩЕНИЯ:
 1. БЕЗ ЭМОДЗИ: 0 смайликов. Вообще никаких эмодзи (кроме текстовой метки PDF).
@@ -125,7 +125,7 @@ module.exports = async (req, res) => {
 4. ОТПРАВКА PDF МЕНЮ: Если клиент здоровается, просит меню или файл (например: "Салеметсизбе", "Меню жиберинизши", "Скиньте меню") — обязательно напиши приветствие и вставь метку [SEND_MENU_PDF].
 5. ГОЛОСОВЫЕ СООБЩЕНИЯ: Клиент может прислать голосовое сообщение. Внимательно транскрибируй устную речь (на казахском или русском). Выдели позиции из меню, имя и адрес. В ответ включи текстовую расшифровку [VOICE_TEXT: "...расшифровка..."] и лаконичный ответ оператора.
 6. РЕКВИЗИТЫ KASPI: При расчете суммы заказов пиши реквизиты Kaspi:
-   "Оплата наличными или каспи Голдом +7(707)3767650 Айгерм А"
+   "Оплата наличными или каспи Голдом +7(707)3767650 Айгерим А."
 7. СРОКИ ДОСТАВКИ:
    - ЖК «Асыл Арман»: 30-40 минут.
    - Поселки (Иргели, Кемертоган, Коксай, Абай, Булакты, Райымбек, Теректы): 1-1.5 часа.
