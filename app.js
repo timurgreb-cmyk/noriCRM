@@ -15,8 +15,6 @@ try {
 } catch {}
 
 let orders = [];
-let activeFilter = 'all';
-let searchQuery = '';
 let col3Tab = 'completed';
 let currentModalOrderId = null;
 
@@ -30,10 +28,6 @@ let phoneSelectedCategory = 'all';
 let phoneCart = {};
 let phoneDeliveryType = 'delivery';
 let phonePayMethod = 'kaspi';
-
-// WhatsApp conversations state
-let currentSelectedPhone = null;
-let conversationsList = [];
 
 /* ---------- Helpers ---------- */
 function esc(str) {
@@ -348,7 +342,6 @@ async function initSupabase() {
   setConnectionBadge('local', 'Локальный режим');
   loadLocalOrders();
   renderBoard();
-  updateStats();
   return false;
 }
 
@@ -364,7 +357,6 @@ async function loadRealOrders(notifyNew = true) {
     orders = data || [];
     reconcileNewOrderIds(notifyNew);
     renderBoard();
-    updateStats();
     return true;
   } catch {
     return false;
@@ -381,7 +373,6 @@ function subscribeToRealtimeOrders() {
         orders.unshift(payload.new);
         reconcileNewOrderIds(true);
         renderBoard();
-        updateStats();
       }
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload) => {
@@ -390,7 +381,6 @@ function subscribeToRealtimeOrders() {
         orders[idx] = payload.new;
         reconcileNewOrderIds(false);
         renderBoard();
-        updateStats();
         if (currentModalOrderId === payload.new.id && document.getElementById('details-dialog')?.open) {
           openDetails(payload.new.id);
         }
@@ -399,60 +389,7 @@ function subscribeToRealtimeOrders() {
     .subscribe();
 }
 
-/* ---------- KPI Stats ---------- */
-function updateStats() {
-  const todayStr = new Date().toDateString();
-  const todayOrders = orders.filter((o) => new Date(o.created_at).toDateString() === todayStr);
-  const activeOrders = todayOrders.filter((o) => o.status === 'new' || o.status === 'ready');
-  const completedOrders = todayOrders.filter((o) => o.status === 'completed');
-  const cancelledOrders = todayOrders.filter((o) => o.status === 'cancelled');
-
-  const validToday = todayOrders.filter((o) => o.status !== 'cancelled');
-  const revenue = completedOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
-  const pipelineSum = activeOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
-  const avgCheck = validToday.length > 0
-    ? Math.round(validToday.reduce((s, o) => s + (Number(o.total) || 0), 0) / validToday.length)
-    : 0;
-
-  let kaspiSum = 0;
-  let cashSum = 0;
-  completedOrders.forEach((o) => {
-    const meta = extractOrderMeta(o);
-    const val = Number(o.total) || 0;
-    if (meta.paymentMethod === 'cash') cashSum += val;
-    else kaspiSum += val;
-  });
-
-  document.getElementById('stat-orders-today').textContent = String(validToday.length);
-  document.getElementById('stat-active-sub').textContent = `Активных: ${activeOrders.length}`;
-  document.getElementById('stat-revenue-today').textContent = fmtCurrency(revenue);
-  document.getElementById('stat-pipeline-sub').textContent = `В работе: ${fmtCurrency(pipelineSum)}`;
-  document.getElementById('stat-kaspi-today').textContent = fmtCurrency(kaspiSum);
-  document.getElementById('stat-cash-today').textContent = fmtCurrency(cashSum);
-  document.getElementById('stat-avg-check').textContent = fmtCurrency(avgCheck);
-  document.getElementById('stat-completed-today').textContent = String(completedOrders.length);
-  document.getElementById('stat-cancelled-sub').textContent = `Отменено: ${cancelledOrders.length}`;
-}
-
-/* ---------- Filtering & Board Rendering ---------- */
-function matchesFilterAndSearch(order, meta, items) {
-  if (activeFilter === 'delivery' && meta.deliveryType !== 'delivery') return false;
-  if (activeFilter === 'pickup' && meta.deliveryType !== 'pickup') return false;
-  if (activeFilter === 'unpaid' && meta.paid) return false;
-  if (activeFilter === 'preorder' && !meta.isPreorder) return false;
-
-  const q = searchQuery.trim().toLowerCase();
-  if (!q) return true;
-  const hay = [
-    String(order.id || ''),
-    order.name || '',
-    order.phone || '',
-    order.address || '',
-    meta.comment || '',
-    ...items.map((it) => it.name || ''),
-  ].join(' ').toLowerCase();
-  return hay.includes(q);
-}
+/* ---------- Board Rendering ---------- */
 
 function createOrderCard(order) {
   const meta = extractOrderMeta(order);
@@ -542,10 +479,6 @@ function renderBoard() {
   sorted.forEach((order) => {
     const st = order.status || 'new';
     if (st in counts) counts[st]++;
-    const meta = extractOrderMeta(order);
-    const items = parseOrderItems(order.items);
-    if (!matchesFilterAndSearch(order, meta, items)) return;
-
     if (st === 'new') listNew.appendChild(createOrderCard(order));
     else if (st === 'ready') listReady.appendChild(createOrderCard(order));
     else if (st === col3Tab) listCompleted.appendChild(createOrderCard(order));
@@ -573,7 +506,6 @@ window.moveOrderStatus = async function(orderId, newStatus) {
   if (newStatus !== 'new') mutedNewIds.add(orderId);
 
   renderBoard();
-  updateStats();
 
   if (supabaseClient) {
     const { error } = await supabaseClient
@@ -583,7 +515,6 @@ window.moveOrderStatus = async function(orderId, newStatus) {
     if (error) {
       order.status = oldStatus;
       renderBoard();
-      updateStats();
       showToast(`Ошибка сохранения: ${error.message}`, 'error');
       return;
     }
@@ -614,7 +545,6 @@ window.toggleCurrentOrderPaid = async function() {
 
   openDetails(order.id);
   renderBoard();
-  updateStats();
 
   if (supabaseClient) {
     const { error } = await supabaseClient
@@ -625,7 +555,6 @@ window.toggleCurrentOrderPaid = async function() {
       order.items = prevItems;
       openDetails(order.id);
       renderBoard();
-      updateStats();
       showToast(`Не удалось обновить оплату: ${error.message}`, 'error');
       return;
     }
@@ -671,7 +600,6 @@ window.confirmCancelOrder = async function() {
   hideCancelPanel();
   document.getElementById('details-dialog')?.close();
   renderBoard();
-  updateStats();
 
   if (supabaseClient) {
     const { error } = await supabaseClient
@@ -682,7 +610,6 @@ window.confirmCancelOrder = async function() {
       order.status = prevStatus;
       order.items = prevItems;
       renderBoard();
-      updateStats();
       showToast(`Ошибка отмены заказа: ${error.message}`, 'error');
       return;
     }
@@ -1095,163 +1022,11 @@ async function submitPhoneOrder(e) {
 
   reconcileNewOrderIds(status === 'new');
   renderBoard();
-  updateStats();
   document.getElementById('phone-order-dialog')?.close();
   showToast('Заказ по телефону оформлен');
 }
 
-/* ---------- WhatsApp Operator Modal ---------- */
-window.openWhatsAppChatsModal = function() {
-  document.getElementById('whatsapp-chats-dialog')?.showModal();
-  loadWhatsAppConversations();
-};
-
-async function loadWhatsAppConversations() {
-  const threadsBox = document.getElementById('whatsapp-threads-list');
-  if (!threadsBox) return;
-  if (!supabaseClient) {
-    threadsBox.innerHTML = '<div class="empty-state">БД не подключена. Переписка доступна в онлайн-режиме Supabase.</div>';
-    return;
-  }
-
-  try {
-    const { data: convs, error } = await supabaseClient
-      .from('conversations')
-      .select('*')
-      .order('updated_at', { ascending: false });
-    if (error) {
-      threadsBox.innerHTML = `<div class="empty-state">Ошибка: ${esc(error.message)}</div>`;
-      return;
-    }
-
-    conversationsList = convs || [];
-    const attentionCount = conversationsList.filter((c) => c.requires_human || c.is_human_takeover).length;
-    const badge = document.getElementById('whatsapp-unread-badge');
-    if (badge) {
-      badge.textContent = String(attentionCount);
-      badge.hidden = attentionCount === 0;
-    }
-
-    if (!conversationsList.length) {
-      threadsBox.innerHTML = '<div class="empty-state">Нет активных диалогов</div>';
-      return;
-    }
-
-    threadsBox.innerHTML = conversationsList.map((c) => {
-      const msgs = c.messages || [];
-      const lastMsg = msgs.length ? msgs[msgs.length - 1].content : '';
-      const isSelected = c.phone === currentSelectedPhone;
-      const needsHuman = c.requires_human || c.is_human_takeover;
-      return `
-        <div class="wa-thread-item${isSelected ? ' is-active' : ''}" onclick="selectWhatsAppThread('${esc(c.phone)}')">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">
-            <strong style="font-size:0.86rem;">${esc(c.phone)}</strong>
-            <span class="badge ${needsHuman ? 'badge--unpaid' : 'badge--paid'}">${needsHuman ? 'Оператор' : 'ИИ Бот'}</span>
-          </div>
-          <div style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            ${esc(lastMsg || 'Диалог начат')}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    if (currentSelectedPhone) selectWhatsAppThread(currentSelectedPhone);
-    else selectWhatsAppThread(conversationsList[0].phone);
-  } catch (err) {
-    threadsBox.innerHTML = `<div class="empty-state">Ошибка: ${esc(err.message)}</div>`;
-  }
-}
-
-window.selectWhatsAppThread = function(phone) {
-  currentSelectedPhone = phone;
-  const c = conversationsList.find((it) => it.phone === phone);
-  const detailBox = document.getElementById('whatsapp-chat-detail');
-  if (!detailBox || !c) return;
-
-  const messages = c.messages || [];
-  const isHumanActive = Boolean(c.is_human_takeover);
-
-  detailBox.innerHTML = `
-    <div class="wa-detail-head">
-      <div>
-        <strong style="font-size:0.96rem;">${esc(c.phone)}</strong>
-        <div class="dialog-subtitle">${isHumanActive ? 'Ручное управление кассира' : 'Отвечает ИИ-консультант'}</div>
-      </div>
-      <div>
-        ${isHumanActive
-          ? `<button type="button" class="btn btn-green btn-sm" onclick="resumeAiInThread('${esc(c.phone)}')">Включить ИИ</button>`
-          : `<button type="button" class="btn btn-surface btn-sm" onclick="takeoverThread('${esc(c.phone)}')">Перехватить диалог</button>`}
-      </div>
-    </div>
-    <div id="cashier-chat-history" class="wa-history">
-      ${messages.length
-        ? messages.map((m) => `
-          <div class="wa-msg ${m.role === 'user' ? 'wa-msg--user' : 'wa-msg--bot'}">
-            <b>${m.role === 'user' ? 'Клиент' : 'Оператор'}:</b> ${esc(m.content)}
-          </div>
-        `).join('')
-        : '<div class="empty-state">Сообщений нет</div>'}
-    </div>
-    <div class="wa-reply-bar">
-      <input type="text" id="cashier-reply-input" class="crm-input" placeholder="Ответ клиенту..." onkeypress="if(event.key==='Enter') sendCashierReplyToWhatsApp('${esc(c.phone)}')" />
-      <button type="button" class="btn btn-accent" onclick="sendCashierReplyToWhatsApp('${esc(c.phone)}')">Отправить</button>
-    </div>
-  `;
-
-  const historyBox = document.getElementById('cashier-chat-history');
-  if (historyBox) historyBox.scrollTop = historyBox.scrollHeight;
-};
-
-window.takeoverThread = async function(phone) {
-  if (!supabaseClient) return;
-  await supabaseClient.from('conversations').update({ is_human_takeover: true, requires_human: true }).eq('phone', phone);
-  showToast('Управление чатом передано кассиру');
-  loadWhatsAppConversations();
-};
-
-window.resumeAiInThread = async function(phone) {
-  if (!supabaseClient) return;
-  await supabaseClient.from('conversations').update({ is_human_takeover: false, requires_human: false }).eq('phone', phone);
-  showToast('ИИ-бот возобновил ответы');
-  loadWhatsAppConversations();
-};
-
-window.sendCashierReplyToWhatsApp = async function(phone) {
-  const input = document.getElementById('cashier-reply-input');
-  if (!input) return;
-  const text = input.value.trim();
-  if (!text) return;
-  const c = conversationsList.find((it) => it.phone === phone);
-  if (!c || !supabaseClient) return;
-
-  let waSent = false;
-  try {
-    const waRes = await fetch('/api/send-whatsapp', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, message: text }),
-    });
-    const waData = await waRes.json();
-    waSent = Boolean(waData && waData.sent);
-  } catch {}
-
-  const updatedMessages = [...(c.messages || []), { role: 'assistant', content: text }];
-  await supabaseClient.from('conversations').update({
-    messages: updatedMessages,
-    is_human_takeover: true,
-    requires_human: false,
-    updated_at: new Date().toISOString(),
-  }).eq('phone', phone);
-
-  input.value = '';
-  showToast(
-    waSent ? `Ответ отправлен в WhatsApp (${phone})` : `Сохранено в CRM, но не отправлено в WhatsApp (${phone})`,
-    waSent ? 'success' : 'error'
-  );
-  loadWhatsAppConversations();
-};
-
-/* ---------- Clock & Dialog / Popover Fallbacks ---------- */
+/* ---------- Clock & Dialog Fallbacks ---------- */
 function startClock() {
   const el = document.getElementById('current-time');
   if (!el) return;
@@ -1284,68 +1059,127 @@ function setupNativeUiFallbacks() {
       document.getElementById(btn.getAttribute('commandfor'))?.close();
     });
   }
-
-  // Fallback for Popover API
-  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-    const toolsBtn = document.getElementById('btn-tools-menu');
-    const pop = document.getElementById('tools-popover');
-    if (toolsBtn && pop) {
-      toolsBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        pop.classList.toggle(':popover-open');
-      });
-      document.addEventListener('click', () => pop.classList.remove(':popover-open'));
-    }
-  }
 }
 
-/* ---------- PIN Lock Guard & Service Worker ---------- */
-async function initPinGuard() {
-  const dlg = document.getElementById('pin-dialog');
-  const form = document.getElementById('pin-form');
-  const inp = document.getElementById('pin-input');
+/* ---------- PIN Lock Keypad & Service Worker ---------- */
+function unlockCashierSession() {
+  try { sessionStorage.setItem('sushicity_pin_ok', '1'); } catch {}
+  document.documentElement.classList.add('pin-unlocked');
+}
+
+function lockCashierSession() {
+  try { sessionStorage.removeItem('sushicity_pin_ok'); } catch {}
+  document.documentElement.classList.remove('pin-unlocked');
+}
+
+function initPinLock() {
+  const lockScreen = document.getElementById('pin-lock-screen');
+  const dotsWrap = document.getElementById('pin-dots');
   const errEl = document.getElementById('pin-error');
-  if (!dlg || !form || !inp) return;
+  if (!lockScreen || !dotsWrap) return;
 
-  try {
-    if (sessionStorage.getItem('sushicity_pin_ok') === '1') return;
-    const res = await fetch('/api/verify-pin');
-    if (!res.ok) return;
-    const cfg = await res.json();
-    if (!cfg || !cfg.required) return;
+  let digits = '';
+  let checking = false;
 
-    dlg.addEventListener('cancel', (e) => e.preventDefault());
-    dlg.showModal();
-    inp.focus();
-
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (errEl) errEl.hidden = true;
-      const pinVal = inp.value.trim();
-      try {
-        const vr = await fetch('/api/verify-pin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin: pinVal }),
-        });
-        const data = await vr.json();
-        if (vr.ok && data.ok) {
-          try { sessionStorage.setItem('sushicity_pin_ok', '1'); } catch {}
-          dlg.close();
-          showToast('Вход выполнен');
-        } else if (errEl) {
-          errEl.textContent = data.error || 'Неверный PIN-код';
-          errEl.hidden = false;
-          inp.select();
-        }
-      } catch {
-        if (errEl) {
-          errEl.textContent = 'Ошибка соединения с сервером';
-          errEl.hidden = false;
-        }
-      }
+  const renderDots = () => {
+    dotsWrap.querySelectorAll('.pin-dot').forEach((dot, idx) => {
+      dot.classList.toggle('is-filled', idx < digits.length);
     });
-  } catch {}
+  };
+
+  const resetDigits = () => {
+    digits = '';
+    dotsWrap.classList.remove('is-error');
+    if (errEl) errEl.textContent = '';
+    renderDots();
+  };
+
+  const submitPin = async (pinCode) => {
+    checking = true;
+    try {
+      const vr = await fetch('/api/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: pinCode }),
+      });
+      const data = await vr.json().catch(() => ({}));
+      if (vr.ok && data.ok) {
+        unlockCashierSession();
+        resetDigits();
+        showToast('Вход выполнен');
+        checking = false;
+        return;
+      }
+      dotsWrap.classList.add('is-error');
+      if (errEl) errEl.textContent = data.error || 'Неверный PIN-код';
+    } catch {
+      dotsWrap.classList.add('is-error');
+      if (errEl) errEl.textContent = 'Ошибка соединения с сервером';
+    }
+    setTimeout(() => {
+      digits = '';
+      dotsWrap.classList.remove('is-error');
+      renderDots();
+      checking = false;
+    }, 450);
+  };
+
+  const pushDigit = (d) => {
+    if (checking || document.documentElement.classList.contains('pin-unlocked')) return;
+    if (soundEnabled && !audioUnlocked) unlockAudioContext(false);
+    if (errEl) errEl.textContent = '';
+    dotsWrap.classList.remove('is-error');
+    if (digits.length >= 4) return;
+    digits += d;
+    renderDots();
+    if (digits.length === 4) {
+      submitPin(digits);
+    }
+  };
+
+  const popDigit = () => {
+    if (checking || !digits.length) return;
+    digits = digits.slice(0, -1);
+    if (errEl) errEl.textContent = '';
+    renderDots();
+  };
+
+  lockScreen.addEventListener('click', (e) => {
+    const dig = e.target.closest('[data-pin-digit]');
+    if (dig) { pushDigit(dig.dataset.pinDigit); return; }
+    if (e.target.closest('[data-pin-clear]')) { resetDigits(); return; }
+    if (e.target.closest('[data-pin-back]')) { popDigit(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.documentElement.classList.contains('pin-unlocked')) return;
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      pushDigit(e.key);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      popDigit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      resetDigits();
+    }
+  });
+
+  document.getElementById('btn-lock-cashier')?.addEventListener('click', () => {
+    resetDigits();
+    lockCashierSession();
+  });
+
+  if (sessionStorage.getItem('sushicity_pin_ok') !== '1') {
+    fetch('/api/verify-pin')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg && cfg.required === false) {
+          unlockCashierSession();
+        }
+      })
+      .catch(() => {});
+  }
 }
 
 /* ---------- Boot ---------- */
@@ -1355,7 +1189,7 @@ document.addEventListener('DOMContentLoaded', () => {
   updateAudioUnlockBanner();
   startClock();
   setupNativeUiFallbacks();
-  initPinGuard();
+  initPinLock();
 
   document.getElementById('btn-unlock-audio')?.addEventListener('click', () => {
     unlockAudioContext(true);
@@ -1366,7 +1200,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }, { once: true, passive: true });
 
   document.getElementById('btn-new-phone-order')?.addEventListener('click', openPhoneOrderDialog);
-  document.getElementById('btn-wa-chats')?.addEventListener('click', openWhatsAppChatsModal);
   document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleTheme);
 
   document.getElementById('btn-sound-toggle')?.addEventListener('click', () => {
@@ -1380,28 +1213,6 @@ document.addEventListener('DOMContentLoaded', () => {
     orders.filter((o) => o.status === 'new').forEach((o) => mutedNewIds.add(o.id));
     updateAlarmBanner();
     showToast('Звук приглушён для текущих новых заказов');
-  });
-
-  // Tools menu actions
-  const closeTools = () => {
-    const pop = document.getElementById('tools-popover');
-    try { if (pop?.matches(':popover-open')) pop.hidePopover(); } catch {}
-    pop?.classList.remove(':popover-open');
-  };
-  document.getElementById('tool-test-sound')?.addEventListener('click', () => { closeTools(); playBellSound(); showToast('Тестовый сигнал воспроизведён'); });
-
-  // Search & Filter Pills
-  document.getElementById('order-search')?.addEventListener('input', (e) => {
-    searchQuery = e.target.value || '';
-    renderBoard();
-  });
-
-  document.querySelectorAll('.filter-pill[data-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeFilter = btn.dataset.filter || 'all';
-      document.querySelectorAll('.filter-pill').forEach((b) => b.classList.toggle('is-active', b === btn));
-      renderBoard();
-    });
   });
 
   document.querySelectorAll('.col-tab[data-col3-tab]').forEach((tab) => {
@@ -1482,7 +1293,6 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!supabaseClient) saveLocalOrders();
           reconcileNewOrderIds(true);
           renderBoard();
-          updateStats();
         }
       });
     }
@@ -1500,24 +1310,14 @@ document.addEventListener('DOMContentLoaded', () => {
       loadLocalOrders();
       reconcileNewOrderIds(true);
       renderBoard();
-      updateStats();
     }
   });
 
   initSupabase();
   startAlarmLoop();
 
-  // Refresh timers cleanly every 30s without disrupting active typing
-  setInterval(() => {
-    const activeEl = document.activeElement;
-    if (!activeEl || activeEl.id !== 'order-search') renderBoard();
-  }, 30000);
-
-  setInterval(() => {
-    if (document.getElementById('whatsapp-chats-dialog')?.open) {
-      loadWhatsAppConversations();
-    }
-  }, 10000);
+  // Refresh wait timers every 30s
+  setInterval(() => renderBoard(), 30000);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

@@ -982,32 +982,68 @@ function setFieldInvalidState(el, invalid) {
   linkFieldError(el, Boolean(invalid));
 }
 
-async function insertOrderToSupabase(payload) {
-  await Promise.race([
-    supabaseInitPromise,
-    new Promise((resolve) => setTimeout(resolve, 3000)),
-  ]);
-  if (!supabaseClient) return null;
+function broadcastNewOrder(order) {
+  try {
+    if (order && "BroadcastChannel" in window) {
+      const ch = new BroadcastChannel("sushicity_orders");
+      ch.postMessage({ type: "NEW_ORDER", order });
+      ch.close();
+    }
+  } catch {}
+}
 
+async function insertOrderToSupabase(payload) {
+  let lastCode = "network_error";
+
+  // 1. Primary path: same-origin server endpoint POST /api/create-order (with 1 retry)
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const { data, error } = await supabaseClient.from("orders").insert([payload]).select();
-      if (!error && data && data[0]) {
-        try {
-          if ("BroadcastChannel" in window) {
-            const ch = new BroadcastChannel("sushicity_orders");
-            ch.postMessage({ type: "NEW_ORDER", order: data[0] });
-            ch.close();
-          }
-        } catch {}
-        return data[0];
+      const res = await fetch("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.status !== 404) {
+        const body = await res.json().catch(() => null);
+        if (res.ok && body && body.ok && body.order) {
+          broadcastNewOrder(body.order);
+          return { order: body.order, code: null };
+        }
+        if (body && body.code) lastCode = body.code;
+        else lastCode = `http_${res.status}`;
+      } else {
+        lastCode = "route_404";
+        break;
       }
-    } catch {}
+    } catch {
+      lastCode = "network_error";
+    }
     if (attempt === 0) {
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
   }
-  return null;
+
+  // 2. Fallback: direct browser Supabase client if initialized
+  await Promise.race([
+    supabaseInitPromise,
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
+  if (supabaseClient) {
+    try {
+      const { data, error } = await supabaseClient.from("orders").insert([payload]).select();
+      if (!error && data && data[0]) {
+        broadcastNewOrder(data[0]);
+        return { order: data[0], code: null };
+      }
+      if (error) lastCode = error.code || "supabase_error";
+    } catch {
+      lastCode = "supabase_network";
+    }
+  } else if (lastCode === "route_404") {
+    lastCode = "env_missing";
+  }
+
+  return { order: null, code: lastCode };
 }
 
 async function submitOrder() {
@@ -1103,7 +1139,7 @@ async function submitOrder() {
   let savedLocally = false;
 
   if (crmEnabled) {
-    const inserted = await insertOrderToSupabase(payload);
+    const { order: inserted, code: errCode } = await insertOrderToSupabase(payload);
     if (inserted && inserted.id) {
       confirmedId = inserted.id;
     } else if (isLocalHost) {
@@ -1119,6 +1155,7 @@ async function submitOrder() {
           <h2 class="success-box__title" id="sheetTitle">Не удалось передать заказ в кассу</h2>
           <p class="success-box__sub">
             Возникла временная ошибка связи. Ваша корзина сохранена — отправьте заказ напрямую в WhatsApp или повторите попытку.
+            ${errCode ? `<br><span style="opacity:0.75;font-size:0.86em;">Код ошибки: ${esc(errCode)}</span>` : ""}
           </p>
           <a class="btn btn--wa" href="${waUrl}" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">
             <span class="ico ico--wa"></span>Отправить заказ в WhatsApp

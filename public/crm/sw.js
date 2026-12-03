@@ -1,15 +1,14 @@
-const CACHE_NAME = 'sushicity-cache-v24';
+const CACHE_NAME = 'sushicity-cache-v25';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=202624',
-  './app.js?v=202624',
-  './manifest.json?v=202624',
+  './style.css?v=202625',
+  './app.js?v=202625',
+  './manifest.json?v=202625',
   './icon-192.png',
   './icon-512.png'
 ];
 
-// Install Service Worker - Caching assets
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -18,7 +17,6 @@ self.addEventListener('install', (e) => {
   );
 });
 
-// Activate Service Worker - Cleaning up old caches
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) => {
@@ -33,7 +31,6 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Fetch events - Network First for static assets, bypass API calls completely
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) {
     return;

@@ -1,4 +1,4 @@
-// Optional PIN check for Cashier Dashboard (configured via CASHIER_PIN env var)
+// Cashier PIN verification (default PIN 2393 unless overridden via CASHIER_PIN env var; set CASHIER_PIN=off to disable)
 const crypto = require('crypto');
 
 function safeEqual(a, b) {
@@ -17,8 +17,11 @@ module.exports = (req, res) => {
     return res.status(200).end();
   }
 
-  const expectedPin = String(process.env.CASHIER_PIN || '').trim();
-  const required = expectedPin.length > 0;
+  const rawPin = process.env.CASHIER_PIN;
+  const expectedPin = rawPin === undefined || String(rawPin).trim() === ''
+    ? '2393'
+    : String(rawPin).trim();
+  const required = expectedPin.toLowerCase() !== 'off';
 
   if (req.method === 'GET') {
     return res.status(200).json({ required });

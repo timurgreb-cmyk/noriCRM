@@ -52,6 +52,135 @@
 
 [hidden] { display: none !important; }
 
+html:not(.pin-unlocked) .app-header,
+html:not(.pin-unlocked) .audio-unlock-banner,
+html:not(.pin-unlocked) .alarm-banner,
+html:not(.pin-unlocked) .dashboard-board {
+  visibility: hidden;
+}
+
+.pin-lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: var(--bg);
+}
+html.pin-unlocked .pin-lock-screen {
+  display: none !important;
+}
+
+.pin-card {
+  width: min(360px, 100%);
+  padding: 28px 24px 24px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.pin-card__logo {
+  border-radius: 50%;
+  margin-bottom: 12px;
+}
+.pin-card__title {
+  font-family: var(--font-poster);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.pin-card__title span {
+  color: var(--accent);
+}
+.pin-card__subtitle {
+  margin-top: 6px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pin-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 22px 0 8px;
+}
+.pin-dots.is-error {
+  animation: pinShake 0.36s ease-in-out;
+}
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+  75% { transform: translateX(-5px); }
+}
+.pin-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: transparent;
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+.pin-dot.is-filled {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.1);
+}
+.pin-dots.is-error .pin-dot {
+  border-color: var(--red);
+  background: var(--red);
+}
+
+.pin-error {
+  min-height: 20px;
+  margin-bottom: 12px;
+  color: var(--red);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.pin-keypad {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pin-key {
+  min-height: 58px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+.pin-key:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+.pin-key:active {
+  transform: scale(0.95);
+}
+.pin-key--fn {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
 body {
   font-family: var(--font-sans);
   background: var(--bg);
@@ -284,11 +413,6 @@ body {
   font-size: 0.84rem;
   font-weight: 700;
 }
-.pin-error {
-  color: var(--red);
-  font-size: 0.84rem;
-  font-weight: 700;
-}
 
 /* Alarm Banner */
 .alarm-banner {
@@ -446,7 +570,7 @@ body {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-  padding: 0 20px 20px;
+  padding: 14px 20px 20px;
   flex: 1;
 }
 

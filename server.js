@@ -7,6 +7,7 @@ let PORT = process.env.PORT || 3000;
 
 // API Route Handlers
 const configHandler = require('./api/config');
+const createOrderHandler = require('./api/create-order');
 const notifyStatusHandler = require('./api/notify-status');
 const sendWhatsappHandler = require('./api/send-whatsapp');
 const verifyPinHandler = require('./api/verify-pin');
@@ -63,6 +64,7 @@ function startServer(portToUse) {
 
       // 1. API Route Routing
       if (pathname === '/api/config') return configHandler(req, res);
+      if (pathname === '/api/create-order') return createOrderHandler(req, res);
       if (pathname === '/api/notify-status') return notifyStatusHandler(req, res);
       if (pathname === '/api/send-whatsapp') return sendWhatsappHandler(req, res);
       if (pathname === '/api/verify-pin') return verifyPinHandler(req, res);

@@ -10,6 +10,9 @@
       if (savedTheme === 'light' || savedTheme === 'dark') {
         document.querySelector('meta[name="color-scheme"]').content = savedTheme;
       }
+      if (sessionStorage.getItem('sushicity_pin_ok') === '1') {
+        document.documentElement.classList.add('pin-unlocked');
+      }
     } catch (e) {}
   </script>
   <title>SUSHI CITY — Панель кассира</title>
@@ -18,19 +21,49 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SUSHI CITY" />
   <link rel="apple-touch-icon" href="/crm/icon-192.png" />
-  <link rel="manifest" href="/crm/manifest.json?v=202624" />
-  <link rel="icon" type="image/svg+xml" href="/menu2026/logo-badge.svg?v=202624" />
+  <link rel="manifest" href="/crm/manifest.json?v=202625" />
+  <link rel="icon" type="image/svg+xml" href="/menu2026/logo-badge.svg?v=202625" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/crm/style.css?v=202624" />
+  <link rel="stylesheet" href="/crm/style.css?v=202625" />
 </head>
 <body>
-  <!-- Top App Bar -->
+  <!-- PIN Lock Screen -->
+  <section class="pin-lock-screen" id="pin-lock-screen" aria-label="Вход по PIN-коду">
+    <div class="pin-card">
+      <img class="pin-card__logo" src="/menu2026/logo-badge.svg?v=202625" alt="SUSHI CITY" width="64" height="64" />
+      <h1 class="pin-card__title">SUSHI <span>CITY</span></h1>
+      <p class="pin-card__subtitle">Касса · Введите PIN-код смены</p>
+      <div class="pin-dots" id="pin-dots" aria-hidden="true">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div class="pin-error" id="pin-error" role="alert" aria-live="polite"></div>
+      <div class="pin-keypad" role="group" aria-label="Цифровая клавиатура PIN">
+        <button type="button" class="pin-key" data-pin-digit="1">1</button>
+        <button type="button" class="pin-key" data-pin-digit="2">2</button>
+        <button type="button" class="pin-key" data-pin-digit="3">3</button>
+        <button type="button" class="pin-key" data-pin-digit="4">4</button>
+        <button type="button" class="pin-key" data-pin-digit="5">5</button>
+        <button type="button" class="pin-key" data-pin-digit="6">6</button>
+        <button type="button" class="pin-key" data-pin-digit="7">7</button>
+        <button type="button" class="pin-key" data-pin-digit="8">8</button>
+        <button type="button" class="pin-key" data-pin-digit="9">9</button>
+        <button type="button" class="pin-key pin-key--fn" data-pin-clear>Сброс</button>
+        <button type="button" class="pin-key" data-pin-digit="0">0</button>
+        <button type="button" class="pin-key pin-key--fn" data-pin-back aria-label="Удалить цифру">⌫</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Minimal Top App Bar -->
   <header class="app-header">
     <div class="brand-wrap">
       <div class="brand">
-        <img class="brand-emblem" src="/menu2026/logo-badge.svg?v=202624" alt="" width="38" height="38" />
+        <img class="brand-emblem" src="/menu2026/logo-badge.svg?v=202625" alt="" width="38" height="38" />
         <div class="brand-titles">
           <h1 class="brand-name">SUSHI <span>CITY</span></h1>
           <span class="brand-role">Касса</span>
@@ -45,13 +78,7 @@
     <div class="header-controls">
       <button type="button" class="btn btn-accent" id="btn-new-phone-order">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-        <span>Заказ по телефону</span>
-      </button>
-
-      <button type="button" class="btn btn-wa" id="btn-wa-chats">
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.6-5.2A8.5 8.5 0 1 1 21 11.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-        <span>WhatsApp чаты</span>
-        <span class="badge-pill" id="whatsapp-unread-badge" hidden>0</span>
+        <span>Заказ</span>
       </button>
 
       <button type="button" class="btn btn-surface" id="btn-sound-toggle" aria-pressed="true">
@@ -64,18 +91,9 @@
         <span id="theme-toggle-label">Светлая</span>
       </button>
 
-      <div class="tools-wrap">
-        <button type="button" class="btn btn-surface" id="btn-tools-menu" popovertarget="tools-popover" aria-haspopup="menu">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>
-          <span>Инструменты</span>
-        </button>
-        <div id="tools-popover" popover class="tools-menu" role="menu">
-          <button type="button" class="tools-menu__item" role="menuitem" id="tool-test-sound">Проверить звук</button>
-          <a class="tools-menu__item" role="menuitem" href="/order" target="_blank" rel="noopener">Открыть сайт заказа</a>
-        </div>
-      </div>
-
       <div class="time-display" id="current-time">00:00:00</div>
+
+      <button type="button" class="btn btn-surface" id="btn-lock-cashier" title="Заблокировать экран по PIN">Выйти</button>
     </div>
   </header>
 
@@ -94,63 +112,7 @@
     <button type="button" class="btn btn-surface btn-sm" id="btn-mute-alarm">Приглушить сигнал</button>
   </div>
 
-  <!-- Shift KPI Bar -->
-  <section class="stats-bar" aria-label="Показатели смены">
-    <div class="stat-card">
-      <span class="stat-label">Заказов сегодня</span>
-      <span class="stat-value" id="stat-orders-today">0</span>
-      <span class="stat-sub" id="stat-active-sub">Активных: 0</span>
-    </div>
-
-    <div class="stat-card stat-card--accent">
-      <span class="stat-label">Выручка сегодня</span>
-      <span class="stat-value" id="stat-revenue-today">0 ₸</span>
-      <span class="stat-sub" id="stat-pipeline-sub">В работе: 0 ₸</span>
-    </div>
-
-    <div class="stat-card">
-      <span class="stat-label">Kaspi / Наличные</span>
-      <div class="stat-split" id="stat-pay-split">
-        <div class="stat-split__row"><span>Kaspi:</span><strong id="stat-kaspi-today">0 ₸</strong></div>
-        <div class="stat-split__row"><span>Нал:</span><strong id="stat-cash-today">0 ₸</strong></div>
-      </div>
-    </div>
-
-    <div class="stat-card">
-      <span class="stat-label">Средний чек</span>
-      <span class="stat-value" id="stat-avg-check">0 ₸</span>
-      <span class="stat-sub">по заказам смены</span>
-    </div>
-
-    <div class="stat-card stat-card--green">
-      <span class="stat-label">Выполнено</span>
-      <span class="stat-value" id="stat-completed-today">0</span>
-      <span class="stat-sub" id="stat-cancelled-sub">Отменено: 0</span>
-    </div>
-  </section>
-
-  <!-- Filter & Search Toolbar -->
-  <div class="board-toolbar">
-    <div class="search-box">
-      <svg class="search-box__ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input
-        type="search"
-        id="order-search"
-        class="search-box__input"
-        placeholder="Поиск по #номеру, имени, телефону, адресу или блюду..."
-        autocomplete="off"
-      />
-    </div>
-    <div class="filter-pills" role="group" aria-label="Фильтр заказов">
-      <button type="button" class="filter-pill is-active" data-filter="all">Все</button>
-      <button type="button" class="filter-pill" data-filter="delivery">Доставка</button>
-      <button type="button" class="filter-pill" data-filter="pickup">Самовывоз</button>
-      <button type="button" class="filter-pill" data-filter="unpaid">Не оплачено</button>
-      <button type="button" class="filter-pill" data-filter="preorder">Предзаказ</button>
-    </div>
-  </div>
-
-  <!-- Main 3-Column Kanban Board -->
+  <!-- Main 3-Column Orders Board -->
   <main class="dashboard-board">
     <section class="board-column col-new" aria-label="Новые заказы">
       <div class="column-header">
@@ -378,47 +340,6 @@
     </div>
   </dialog>
 
-  <!-- WhatsApp Operator Dialog -->
-  <dialog id="whatsapp-chats-dialog" class="crm-dialog crm-dialog--wide" closedby="any" aria-labelledby="wa-dialog-title">
-    <div class="dialog-shell dialog-shell--tall">
-      <div class="dialog-header dialog-header--wa">
-        <div>
-          <h1 class="dialog-title" id="wa-dialog-title">WhatsApp оператор (Касса)</h1>
-          <div class="dialog-subtitle">Диалоги с клиентами и перехват управления у ИИ-бота</div>
-        </div>
-        <button type="button" class="dialog-close" command="close" commandfor="whatsapp-chats-dialog" aria-label="Закрыть">✕</button>
-      </div>
-      <div class="wa-layout">
-        <div class="wa-threads" id="whatsapp-threads-list">
-          <div class="empty-state">Загрузка диалогов...</div>
-        </div>
-        <div class="wa-detail" id="whatsapp-chat-detail">
-          <div class="empty-state" style="margin:auto;">Выберите диалог слева для переписки с клиентом</div>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- PIN Lock Dialog (shown only when CASHIER_PIN is set on server) -->
-  <dialog id="pin-dialog" class="crm-dialog crm-dialog--sm" aria-labelledby="pin-dialog-title">
-    <form class="dialog-shell" id="pin-form">
-      <div class="dialog-header">
-        <div>
-          <h1 class="dialog-title" id="pin-dialog-title">Вход в кассу SUSHI CITY</h1>
-          <div class="dialog-subtitle">Введите PIN-код смены для доступа к заказам</div>
-        </div>
-      </div>
-      <div class="dialog-body">
-        <label class="detail-card__label" for="pin-input">PIN-код</label>
-        <input type="password" id="pin-input" class="crm-input" inputmode="numeric" autocomplete="current-password" placeholder="••••" required autofocus />
-        <div class="pin-error" id="pin-error" hidden></div>
-      </div>
-      <div class="dialog-footer">
-        <button type="submit" class="btn btn-accent" id="pin-submit-btn">Войти</button>
-      </div>
-    </form>
-  </dialog>
-
   <!-- Toast Container -->
   <div id="toast-container" aria-live="polite"></div>
 
@@ -426,6 +347,6 @@
   <section id="print-receipt-area" class="print-receipt" aria-hidden="true"></section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/crm/app.js?v=202624"></script>
+  <script src="/crm/app.js?v=202625"></script>
 </body>
 </html>
