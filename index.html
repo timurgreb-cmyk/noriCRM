@@ -16,19 +16,21 @@
   <meta name="theme-color" content="#0E0F12" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="manifest.json?v=202623" />
-  <link rel="icon" type="image/svg+xml" href="/public/menu2026/logo-badge.svg?v=202623" />
+  <meta name="apple-mobile-web-app-title" content="SUSHI CITY" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.json?v=202624" />
+  <link rel="icon" type="image/svg+xml" href="/public/menu2026/logo-badge.svg?v=202624" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=202623" />
+  <link rel="stylesheet" href="style.css?v=202624" />
 </head>
 <body>
   <!-- Top App Bar -->
   <header class="app-header">
     <div class="brand-wrap">
       <div class="brand">
-        <img class="brand-emblem" src="/public/menu2026/logo-badge.svg?v=202623" alt="" width="38" height="38" />
+        <img class="brand-emblem" src="/public/menu2026/logo-badge.svg?v=202624" alt="" width="38" height="38" />
         <div class="brand-titles">
           <h1 class="brand-name">SUSHI <span>CITY</span></h1>
           <span class="brand-role">Касса</span>
@@ -68,11 +70,8 @@
           <span>Инструменты</span>
         </button>
         <div id="tools-popover" popover class="tools-menu" role="menu">
-          <button type="button" class="tools-menu__item" role="menuitem" id="tool-mock-order">Создать тестовый заказ</button>
           <button type="button" class="tools-menu__item" role="menuitem" id="tool-test-sound">Проверить звук</button>
-          <button type="button" class="tools-menu__item" role="menuitem" id="tool-ai-chat">Эмулятор ИИ-чата</button>
           <a class="tools-menu__item" role="menuitem" href="/order.html" target="_blank" rel="noopener">Открыть сайт заказа</a>
-          <button type="button" class="tools-menu__item tools-menu__item--danger" role="menuitem" id="tool-clear-local">Сбросить локальные тесты</button>
         </div>
       </div>
 
@@ -379,37 +378,6 @@
     </div>
   </dialog>
 
-  <!-- AI Chat Simulation Dialog -->
-  <dialog id="chat-dialog" class="crm-dialog" closedby="any" aria-labelledby="chat-dialog-title">
-    <div class="dialog-shell">
-      <div class="dialog-header">
-        <div>
-          <h1 class="dialog-title" id="chat-dialog-title">Эмулятор ИИ-консультанта</h1>
-          <div class="dialog-subtitle">Проверка сценариев ответа, чеков Kaspi и перевода на оператора</div>
-        </div>
-        <button type="button" class="dialog-close" command="close" commandfor="chat-dialog" aria-label="Закрыть">✕</button>
-      </div>
-      <div class="dialog-body">
-        <div id="modal-chat-box" class="chat-sim-box">
-          <div class="chat-sim-intro">
-            Напишите сообщение от лица клиента (на русском или казахском), чтобы проверить работу ИИ-бота.
-          </div>
-        </div>
-      </div>
-      <div class="dialog-footer dialog-footer--stack">
-        <div class="chat-input-row">
-          <input type="text" id="chat-modal-input" class="crm-input" placeholder="Напишите сообщение боту..." onkeypress="if(event.key==='Enter') sendModalChatMessage()" />
-          <button type="button" class="btn btn-accent" onclick="sendModalChatMessage()">Отправить</button>
-        </div>
-        <div class="chat-sim-presets">
-          <button type="button" class="btn btn-surface btn-sm" onclick="sendSimulatedKaspiReceipt()">Чек Kaspi</button>
-          <button type="button" class="btn btn-surface btn-sm" onclick="sendSimulatedVoiceNote()">Голосовое</button>
-          <button type="button" class="btn btn-surface btn-sm" onclick="sendSimulatedHumanRequest()">Позвать оператора</button>
-        </div>
-      </div>
-    </div>
-  </dialog>
-
   <!-- WhatsApp Operator Dialog -->
   <dialog id="whatsapp-chats-dialog" class="crm-dialog crm-dialog--wide" closedby="any" aria-labelledby="wa-dialog-title">
     <div class="dialog-shell dialog-shell--tall">
@@ -458,6 +426,6 @@
   <section id="print-receipt-area" class="print-receipt" aria-hidden="true"></section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=202623"></script>
+  <script src="app.js?v=202624"></script>
 </body>
 </html>

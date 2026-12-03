@@ -2,6 +2,7 @@
   "name": "SUSHI CITY — Панель кассира",
   "short_name": "SUSHI CITY",
   "description": "Рабочее место кассира доставки SUSHI CITY",
+  "scope": "./",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "landscape",

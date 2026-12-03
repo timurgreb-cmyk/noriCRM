@@ -7,7 +7,6 @@ let PORT = process.env.PORT || 3000;
 
 // API Route Handlers
 const configHandler = require('./api/config');
-const testChatHandler = require('./api/test-chat');
 const notifyStatusHandler = require('./api/notify-status');
 const sendWhatsappHandler = require('./api/send-whatsapp');
 const verifyPinHandler = require('./api/verify-pin');
@@ -64,7 +63,6 @@ function startServer(portToUse) {
 
       // 1. API Route Routing
       if (pathname === '/api/config') return configHandler(req, res);
-      if (pathname === '/api/test-chat') return testChatHandler(req, res);
       if (pathname === '/api/notify-status') return notifyStatusHandler(req, res);
       if (pathname === '/api/send-whatsapp') return sendWhatsappHandler(req, res);
       if (pathname === '/api/verify-pin') return verifyPinHandler(req, res);
@@ -117,7 +115,6 @@ function startServer(portToUse) {
     console.log('SUSHI CITY CRM сервер запущен локально:');
     console.log(`Витрина заказа:             http://localhost:${portToUse}/order`);
     console.log(`Планшет кассира:            http://localhost:${portToUse}/crm/`);
-    console.log(`Эмулятор ИИ-бота:           http://localhost:${portToUse}/api/test-chat`);
     console.log('==================================================\n');
   });
 }
