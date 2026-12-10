@@ -1080,6 +1080,7 @@ function initPinLock() {
 
   let digits = '';
   let checking = false;
+  let errorResetTimer = null;
 
   const renderDots = () => {
     dotsWrap.querySelectorAll('.pin-dot').forEach((dot, idx) => {
@@ -1088,6 +1089,10 @@ function initPinLock() {
   };
 
   const resetDigits = () => {
+    if (errorResetTimer) {
+      clearTimeout(errorResetTimer);
+      errorResetTimer = null;
+    }
     digits = '';
     dotsWrap.classList.remove('is-error');
     if (errEl) errEl.textContent = '';
@@ -1116,17 +1121,24 @@ function initPinLock() {
       dotsWrap.classList.add('is-error');
       if (errEl) errEl.textContent = 'Ошибка соединения с сервером';
     }
-    setTimeout(() => {
+    checking = false;
+    if (errorResetTimer) clearTimeout(errorResetTimer);
+    errorResetTimer = setTimeout(() => {
       digits = '';
       dotsWrap.classList.remove('is-error');
       renderDots();
-      checking = false;
+      errorResetTimer = null;
     }, 450);
   };
 
   const pushDigit = (d) => {
     if (checking || document.documentElement.classList.contains('pin-unlocked')) return;
     if (soundEnabled && !audioUnlocked) unlockAudioContext(false);
+    if (errorResetTimer) {
+      clearTimeout(errorResetTimer);
+      errorResetTimer = null;
+      digits = '';
+    }
     if (errEl) errEl.textContent = '';
     dotsWrap.classList.remove('is-error');
     if (digits.length >= 4) return;

@@ -1404,7 +1404,7 @@ dialog::backdrop {
 }
 
 /* Responsive */
-@media (max-width: 1120px) {
+@media (max-width: 900px) {
   .stats-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dashboard-board { grid-template-columns: 1fr; }
   .board-column { max-height: none; min-height: 240px; }
