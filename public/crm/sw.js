@@ -1,9 +1,9 @@
-const CACHE_NAME = 'sushicity-cache-v27';
+const CACHE_NAME = 'sushicity-cache-v28';
 const ASSETS = [
   './',
   './index.html',
-  './style.css?v=202627',
-  './app.js?v=202627',
+  './style.css?v=202628',
+  './app.js?v=202628',
   './manifest.json?v=202625',
   './icon-192.png',
   './icon-512.png'

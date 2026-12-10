@@ -5,13 +5,17 @@
 const THEME_STORAGE_KEY = 'sushicity-cashier-theme';
 const ORDERS_STORAGE_KEY = 'noricrm_orders';
 const SOUND_STORAGE_KEY = 'sushicity-cashier-sound';
+const JINGLE_STORAGE_KEY = 'sushicity-cashier-jingle';
 
 let supabaseClient = null;
 let audioCtx = null;
 let audioUnlocked = false;
 let soundEnabled = true;
+let jingleMode = 'goat';
 try {
   if (localStorage.getItem(SOUND_STORAGE_KEY) === 'off') soundEnabled = false;
+  const savedJingle = localStorage.getItem(JINGLE_STORAGE_KEY);
+  if (savedJingle === 'wolt' || savedJingle === 'goat') jingleMode = savedJingle;
 } catch {}
 
 let orders = [];
@@ -172,12 +176,121 @@ function playToneSegment(freq, startTime, duration, volume, waveType = 'sine') {
   osc.type = waveType;
   osc.frequency.setValueAtTime(freq, startTime);
   gain.gain.setValueAtTime(0.001, startTime);
-  gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
   osc.connect(gain);
   gain.connect(audioCtx.destination);
   osc.start(startTime);
   osc.stop(startTime + duration);
+}
+
+function getGoatWaveshaperCurve() {
+  const samples = 256;
+  const curve = new Float32Array(samples);
+  for (let i = 0; i < samples; i++) {
+    const x = (i * 2) / samples - 1;
+    curve[i] = Math.tanh(x * 2.6);
+  }
+  return curve;
+}
+
+function playGoatScreamJingle(now) {
+  const duration = 1.26;
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const subGain = audioCtx.createGain();
+  const lfo = audioCtx.createOscillator();
+  const lfoPitchGain = audioCtx.createGain();
+  const lfoFilterGain = audioCtx.createGain();
+  const shaper = audioCtx.createWaveShaper();
+  const formant = audioCtx.createBiquadFilter();
+  const wetGain = audioCtx.createGain();
+  const dryGain = audioCtx.createGain();
+  const masterGain = audioCtx.createGain();
+
+  osc1.type = 'sawtooth';
+  osc2.type = 'square';
+  subGain.gain.value = 0.34;
+
+  // Thor 4 screaming goat pitch contour: sharp jump up -> frantic high bleat -> drop
+  const setContour = (param) => {
+    param.setValueAtTime(380, now);
+    param.exponentialRampToValueAtTime(685, now + 0.06);
+    param.setValueAtTime(685, now + 0.28);
+    param.linearRampToValueAtTime(610, now + 0.86);
+    param.exponentialRampToValueAtTime(310, now + duration);
+  };
+  setContour(osc1.frequency);
+  setContour(osc2.frequency);
+  osc2.detune.setValueAtTime(14, now);
+
+  // Rapid 16.5 Hz goat bleat vibrato on pitch + nasal formant
+  lfo.type = 'sine';
+  lfo.frequency.setValueAtTime(16.5, now);
+  lfoPitchGain.gain.setValueAtTime(52, now);
+  lfoFilterGain.gain.setValueAtTime(340, now);
+
+  lfo.connect(lfoPitchGain);
+  lfoPitchGain.connect(osc1.frequency);
+  lfoPitchGain.connect(osc2.frequency);
+
+  shaper.curve = getGoatWaveshaperCurve();
+  formant.type = 'bandpass';
+  formant.frequency.setValueAtTime(1220, now);
+  formant.Q.setValueAtTime(2.1, now);
+  lfo.connect(lfoFilterGain);
+  lfoFilterGain.connect(formant.frequency);
+
+  wetGain.gain.value = 0.85;
+  dryGain.gain.value = 0.24;
+
+  masterGain.gain.setValueAtTime(0.001, now);
+  masterGain.gain.exponentialRampToValueAtTime(0.55, now + 0.025);
+  masterGain.gain.setValueAtTime(0.52, now + 0.88);
+  masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+  osc1.connect(shaper);
+  osc2.connect(subGain);
+  subGain.connect(shaper);
+
+  shaper.connect(formant);
+  formant.connect(wetGain);
+  shaper.connect(dryGain);
+  wetGain.connect(masterGain);
+  dryGain.connect(masterGain);
+  masterGain.connect(audioCtx.destination);
+
+  lfo.start(now);
+  osc1.start(now);
+  osc2.start(now);
+  lfo.stop(now + duration);
+  osc1.stop(now + duration);
+  osc2.stop(now + duration);
+}
+
+function playWoltJingle(now) {
+  // Crisp Wolt-style upbeat merchant chime
+  const notes = [
+    { f: 783.99, t: 0.00, d: 0.18, v: 0.36 },
+    { f: 1046.50, t: 0.10, d: 0.20, v: 0.40 },
+    { f: 1318.51, t: 0.20, d: 0.22, v: 0.42 },
+    { f: 1567.98, t: 0.30, d: 0.38, v: 0.46 },
+    { f: 1046.50, t: 0.72, d: 0.16, v: 0.36 },
+    { f: 1567.98, t: 0.84, d: 0.42, v: 0.48 },
+  ];
+  notes.forEach((n) => {
+    playToneSegment(n.f, now + n.t, n.d, n.v, 'sine');
+    playToneSegment(n.f * 2, now + n.t, n.d * 0.7, n.v * 0.18, 'triangle');
+  });
+}
+
+function playSelectedJingle() {
+  const now = audioCtx.currentTime;
+  if (jingleMode === 'wolt') {
+    playWoltJingle(now);
+  } else {
+    playGoatScreamJingle(now);
+  }
 }
 
 function updateAudioUnlockBanner() {
@@ -197,9 +310,7 @@ function unlockAudioContext(playSample = false) {
     audioUnlocked = true;
     updateAudioUnlockBanner();
     if (playSample) {
-      const now = audioCtx.currentTime;
-      playToneSegment(880, now, 0.14, 0.25, 'sine');
-      playToneSegment(1174.66, now + 0.1, 0.2, 0.3, 'sine');
+      playSelectedJingle();
     }
   } catch {}
 }
@@ -220,13 +331,14 @@ function playBellSound() {
       audioUnlocked = true;
       updateAudioUnlockBanner();
     }
-    const now = audioCtx.currentTime;
-    for (let i = 0; i < 3; i++) {
-      const start = now + i * 0.42;
-      playToneSegment(783.99, start, 0.24, 0.38, 'triangle');
-      playToneSegment(1046.5, start + 0.12, 0.34, 0.48, 'sine');
-    }
+    playSelectedJingle();
   } catch {}
+}
+
+function updateJingleButtonUI() {
+  const lbl = document.getElementById('jingle-toggle-label');
+  if (!lbl) return;
+  lbl.textContent = jingleMode === 'wolt' ? 'Сигнал: Вольт' : 'Сигнал: Козёл';
 }
 
 function updateSoundButtonUI() {
@@ -1198,6 +1310,7 @@ function initPinLock() {
 document.addEventListener('DOMContentLoaded', () => {
   applyThemeUI();
   updateSoundButtonUI();
+  updateJingleButtonUI();
   updateAudioUnlockBanner();
   startClock();
   setupNativeUiFallbacks();
@@ -1219,6 +1332,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try { localStorage.setItem(SOUND_STORAGE_KEY, soundEnabled ? 'on' : 'off'); } catch {}
     updateSoundButtonUI();
     showToast(soundEnabled ? 'Звуковые уведомления включены' : 'Звуковые уведомления отключены');
+  });
+
+  document.getElementById('btn-jingle-toggle')?.addEventListener('click', () => {
+    jingleMode = jingleMode === 'goat' ? 'wolt' : 'goat';
+    try { localStorage.setItem(JINGLE_STORAGE_KEY, jingleMode); } catch {}
+    updateJingleButtonUI();
+    unlockAudioContext(true);
+    showToast(jingleMode === 'wolt' ? 'Мелодия: Вольт' : 'Мелодия: Крик козла');
   });
 
   document.getElementById('btn-mute-alarm')?.addEventListener('click', () => {

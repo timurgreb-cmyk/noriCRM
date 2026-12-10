@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=202627" />
+  <link rel="stylesheet" href="style.css?v=202628" />
 </head>
 <body>
   <!-- PIN Lock Screen -->
@@ -84,6 +84,10 @@
       <button type="button" class="btn btn-surface" id="btn-sound-toggle" aria-pressed="true">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span id="sound-toggle-label">Звук: Вкл</span>
+      </button>
+
+      <button type="button" class="btn btn-surface" id="btn-jingle-toggle" title="Переключить мелодию заказа">
+        <span id="jingle-toggle-label">Сигнал: Козёл</span>
       </button>
 
       <button type="button" class="btn btn-surface" id="btn-theme-toggle" aria-label="Переключить тему оформления">
@@ -347,6 +351,6 @@
   <section id="print-receipt-area" class="print-receipt" aria-hidden="true"></section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=202627"></script>
+  <script src="app.js?v=202628"></script>
 </body>
 </html>
