@@ -1416,3 +1416,36 @@ dialog::backdrop {
   .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .detail-grid, .phone-row-2 { grid-template-columns: 1fr; }
 }
+
+/* Today's payment accounting pill & clickable payment badge */
+.pay-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.pay-summary__item strong {
+  color: var(--text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.pay-summary__item--total strong {
+  color: var(--green);
+}
+.pay-summary__sep {
+  opacity: 0.45;
+}
+.badge--btn {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.badge--btn:hover { filter: brightness(1.12); }
+.badge--btn:active { transform: scale(0.95); }

@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Alumni+Sans:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/crm/style.css?v=202629" />
+  <link rel="stylesheet" href="/crm/style.css?v=202633" />
 </head>
 <body>
   <!-- PIN Lock Screen -->
@@ -68,6 +68,13 @@
           <h1 class="brand-name">SUSHI <span>CITY</span></h1>
           <span class="brand-role">Касса</span>
         </div>
+      </div>
+      <div class="pay-summary" id="pay-summary" aria-label="Учёт оплат за сегодня">
+        <span class="pay-summary__item">Kaspi <strong id="sum-kaspi">0 ₸</strong></span>
+        <span class="pay-summary__sep">·</span>
+        <span class="pay-summary__item">Нал <strong id="sum-cash">0 ₸</strong></span>
+        <span class="pay-summary__sep">·</span>
+        <span class="pay-summary__item pay-summary__item--total">Итого <strong id="sum-total">0 ₸</strong></span>
       </div>
     </div>
 
@@ -343,6 +350,6 @@
   <section id="print-receipt-area" class="print-receipt" aria-hidden="true"></section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/crm/app.js?v=202629"></script>
+  <script src="/crm/app.js?v=202633"></script>
 </body>
 </html>

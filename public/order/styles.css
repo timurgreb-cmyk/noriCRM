@@ -1668,3 +1668,32 @@ dialog::backdrop {
   from { opacity: 1; transform: translateY(0) scale(1); }
   to { opacity: 0.15; transform: translateY(-48px) scale(0.94); }
 }
+
+/* Promo strip & gift selector */
+.promo-strip {
+  margin: 0 auto 14px;
+  max-width: 560px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(232, 74, 24, 0.2), rgba(232, 74, 24, 0.08));
+  border: 1px solid rgba(232, 74, 24, 0.42);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.35;
+}
+.promo-strip strong { color: #ff8c5a; font-weight: 800; }
+.gift-hint {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(232, 74, 24, 0.12);
+  border: 1px solid rgba(232, 74, 24, 0.3);
+  color: #ffd7c4;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.checkout-select {
+  appearance: auto;
+  cursor: pointer;
+}

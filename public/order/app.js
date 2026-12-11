@@ -49,10 +49,27 @@ let slotsExpanded = false;
 let statusInterval = null;
 let searchQuery = "";
 
+const GIFT_THRESHOLD = 3000;
+const DELIVERY_ZONES = [
+  { id: "asyl_arman", name: "ЖК Асыл Арман", fee: 0, eta: "30–40 мин днём · 40–60 мин вечером и в выходные" },
+  { id: "near_300", name: "Рядом с ЖК Асыл Арман", fee: 300, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "obshaga", name: "Общага", fee: 500, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "irgeli", name: "Иргели", fee: 700, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "kemertogan", name: "Кемертоган", fee: 700, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "abay", name: "Абай", fee: 1000, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "koksay", name: "Коксай", fee: 1000, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "rayymbek", name: "Райымбек", fee: 1000, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "altyn_orda", name: "Алтын Орда", fee: 1000, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "bulakty", name: "Булакты", fee: 1000, eta: "40–60 мин днём · 60–90 мин вечером и в выходные" },
+  { id: "other", name: "Другой район", fee: 0, eta: "40–60 мин днём · 60–90 мин вечером и в выходные · цену уточнит оператор" },
+];
+
 let checkoutState = {
   name: "",
   phone: "",
   deliveryType: "delivery",
+  deliveryZone: "asyl_arman",
+  giftChoice: "compote",
   payMethod: "kaspi",
   cashChange: "",
   address: "",
@@ -65,6 +82,22 @@ let checkoutState = {
   selectedSlotId: null,
   comment: "",
 };
+
+function getSelectedZone() {
+  return DELIVERY_ZONES.find((z) => z.id === checkoutState.deliveryZone) || DELIVERY_ZONES[0];
+}
+
+function getDeliveryFee() {
+  if (checkoutState.deliveryType === "pickup") return 0;
+  return Number(getSelectedZone().fee) || 0;
+}
+
+function getDeliverySummaryText() {
+  if (checkoutState.deliveryType === "pickup") return "Самовывоз";
+  const z = getSelectedZone();
+  if (z.id === "other") return "Доставку уточнит оператор";
+  return z.fee > 0 ? `${z.name} · доставка ${fmt(z.fee)}` : `${z.name} · доставка бесплатно`;
+}
 try {
   const rawCo = localStorage.getItem(STORAGE_KEYS.checkout);
   const savedCo = rawCo ? JSON.parse(rawCo) : null;
@@ -618,8 +651,8 @@ function orderText() {
   const addressStr = formatStructuredAddress();
   const fulfillment = isDelivery ? `Доставка: ${addressStr}` : "Самовывоз";
   const payLabel = checkoutState.payMethod === "cash"
-    ? `Наличными (${formatCashChangeLabel(checkoutState.cashChange)})`
-    : "Kaspi Gold / Red";
+    ? `Наличные · ${formatCashChangeLabel(checkoutState.cashChange)}`
+    : "Kaspi";
   const readiness = "Как можно скорее";
   const comment = checkoutState.comment.trim() || "—";
 
@@ -805,12 +838,19 @@ function renderCart() {
           </div>
           <div class="delivery-note" id="deliveryNoteText">${
             isDelivery
-              ? "Доставка по городу и пригороду — условия и время уточняются при подтверждении заказа."
-              : "Самовывоз — адрес и готовность уточняются после оформления заказа."
+              ? esc(getSelectedZone().eta)
+              : "Самовывоз — ЖК Асыл Арман, д. 9"
           }</div>
         </div>
 
         <div class="checkout-field" id="coAddressWrap"${isDelivery ? "" : " hidden"}>
+          <label class="checkout-label" for="coZone">Район доставки</label>
+          <select class="checkout-input checkout-select" id="coZone" style="margin-bottom:10px">
+            ${DELIVERY_ZONES.map((z) => {
+              const priceTxt = z.id === "other" ? "уточнит оператор" : (z.fee > 0 ? fmt(z.fee) : "Бесплатно");
+              return `<option value="${esc(z.id)}"${z.id === getSelectedZone().id ? " selected" : ""}>${esc(z.name)} — ${priceTxt}</option>`;
+            }).join("")}
+          </select>
           <label class="checkout-label" for="coAddress">Улица и дом <span class="checkout-label__req">*</span></label>
           <input
             class="checkout-input"
@@ -892,18 +932,17 @@ function renderCart() {
               type="button"
               class="delivery-switch__btn${isKaspi ? " is-active" : ""}"
               data-pay-method="kaspi"
-            >Kaspi Gold / Red</button>
+            >Kaspi</button>
             <button
               type="button"
               class="delivery-switch__btn${!isKaspi ? " is-active" : ""}"
               data-pay-method="cash"
-            >Наличными</button>
+            >Наличные</button>
           </div>
           <div class="kaspi-note" id="kaspiNoteWrap"${isKaspi ? "" : " hidden"}>
             <div class="kaspi-note__text">
-              Прямая оплата через <strong>Kaspi Pay</strong> откроется сразу после оформления заказа (или перевод на <strong>${esc(formatKzPhone(CONFIG.whatsapp) || "+7 (707) 376-76-50")}</strong>).
+              Ссылка на оплату Kaspi откроется после нажатия «Оформить заказ».
             </div>
-            <button type="button" class="kaspi-copy-btn" data-copy-kaspi>Копировать</button>
           </div>
           <div class="cash-change-wrap" id="cashChangeWrap"${!isKaspi ? "" : " hidden"}>
             <span class="cash-change-wrap__label">Подготовить сдачу с:</span>
@@ -925,6 +964,17 @@ function renderCart() {
           </div>
         </div>
 
+        <div class="checkout-field" id="coGiftField">
+          <span class="checkout-label">Подарок от 3 000 ₸</span>
+          ${sum >= GIFT_THRESHOLD
+            ? `<div class="delivery-switch" role="group" aria-label="Выбор подарка">
+                <button type="button" class="delivery-switch__btn${checkoutState.giftChoice !== "fries" ? " is-active" : ""}" data-gift-choice="compote">Компот</button>
+                <button type="button" class="delivery-switch__btn${checkoutState.giftChoice === "fries" ? " is-active" : ""}" data-gift-choice="fries">Картофель фри</button>
+              </div>`
+            : `<div class="gift-hint">Ещё ${fmt(GIFT_THRESHOLD - sum)} до подарка — компот или фри</div>`
+          }
+        </div>
+
         <div class="checkout-field">
           <label class="checkout-label" for="coComment">Комментарий к заказу</label>
           <textarea
@@ -941,9 +991,9 @@ function renderCart() {
     <div class="cart-total">
       <div>
         <span>Итого</span>
-        <span class="cart-total__sub" id="cartDeliverySub">${isDelivery ? "Стоимость доставки уточнит оператор" : "Самовывоз"}</span>
+        <span class="cart-total__sub" id="cartDeliverySub">${esc(getDeliverySummaryText())}</span>
       </div>
-      <span id="cartTotalValue">${fmt(sum)}</span>
+      <span id="cartTotalValue">${fmt(sum + getDeliveryFee())}</span>
     </div>
 
     <div class="checkout-error" id="checkoutError" hidden></div>
@@ -1076,34 +1126,33 @@ async function submitOrder(options = {}) {
   saveCheckoutState();
 
   const { sum } = totals();
+  const deliveryFee = getDeliveryFee();
+  const grandTotal = sum + deliveryFee;
+  const selectedZone = getSelectedZone();
   const KASPI_PAY_URL = "https://pay.kaspi.kz/pay/qavoafwl";
 
   // Kaspi orders are NOT sent to cashier until client goes through Kaspi Pay step and confirms payment
   if (checkoutState.payMethod !== "cash" && !kaspiPaidConfirmed) {
-    const addrPreview = formatStructuredAddress();
+    const addrPreview = isDelivery ? `${selectedZone.name}, ${formatStructuredAddress()}` : "Самовывоз";
     sheet.dataset.mode = "kaspi-pay";
     sheetBody.innerHTML = `
       <div class="success-box">
         <div class="success-box__mark" aria-hidden="true">₸</div>
-        <h2 class="success-box__title" id="sheetTitle">Оплата через Kaspi Pay</h2>
+        <h2 class="success-box__title" id="sheetTitle">Оплата Kaspi</h2>
         <p class="success-box__sub">
-          Заказ будет отправлен на кухню сразу после оплаты.<br>
-          Сумма к оплате: <strong>${fmt(sum)}</strong><br>
+          Сумма: <strong>${fmt(grandTotal)}</strong><br>
           ${esc(addrPreview)}
         </p>
-        <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(sum)}" style="width:100%;margin-bottom:8px">
-          Скопировать сумму (${fmt(sum)})
+        <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(grandTotal)}" style="width:100%;margin-bottom:8px">
+          Скопировать сумму
         </button>
         <a class="btn btn--primary" href="${KASPI_PAY_URL}" target="_blank" rel="noopener" data-kaspi-open style="width:100%;margin-bottom:10px">
-          1. Оплатить в Kaspi Pay
+          1. Оплатить в Kaspi
         </a>
-        <button type="button" class="btn btn--wa" id="btnConfirmKaspiPaid" data-confirm-kaspi-paid disabled style="width:100%;margin-bottom:10px;opacity:0.55">
-          2. Я оплатил(а) — отправить заказ
+        <button type="button" class="btn btn--wa" id="btnConfirmKaspiPaid" data-confirm-kaspi-paid disabled style="width:100%;margin-bottom:12px;opacity:0.55">
+          2. Оплачено — отправить заказ
         </button>
-        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 12px;line-height:1.4">
-          Сначала нажмите «1. Оплатить в Kaspi Pay», завершите оплату в приложении Kaspi.kz и вернитесь сюда, чтобы нажать кнопку отправки.
-        </p>
-        <button type="button" class="link-btn" data-back-to-cart>Изменить способ оплаты / вернуться</button>
+        <button type="button" class="link-btn" data-back-to-cart>Назад</button>
       </div>
     `;
     return;
@@ -1118,9 +1167,17 @@ async function submitOrder(options = {}) {
     })
     .filter(Boolean);
 
+  if (sum >= GIFT_THRESHOLD) {
+    const giftName = checkoutState.giftChoice === "fries" ? "Подарок: Картофель фри" : "Подарок: Компот";
+    orderItems.push({ id: "site-gift", name: giftName, quantity: 1, price: 0 });
+  }
+  if (isDelivery && deliveryFee > 0) {
+    orderItems.push({ id: "delivery-fee", name: `Доставка: ${selectedZone.name}`, quantity: 1, price: deliveryFee });
+  }
+
   const timeLabel = "Как можно скорее";
   const isPreorder = false;
-  const addrText = formatStructuredAddress();
+  const addrText = isDelivery ? `${selectedZone.name}, ${formatStructuredAddress()}` : "Самовывоз";
   const cashNum = checkoutState.payMethod === "cash"
     ? Number(String(checkoutState.cashChange || "").replace(/\D/g, "")) || 0
     : 0;
@@ -1157,7 +1214,7 @@ async function submitOrder(options = {}) {
     phone: formattedPhone,
     address: addrText,
     items: [...orderItems, orderMeta],
-    total: sum,
+    total: grandTotal,
     status: "new",
   };
 
@@ -1202,27 +1259,15 @@ async function submitOrder(options = {}) {
   updateCartBar();
 
   const isKaspiOrder = checkoutState.payMethod !== "cash";
-  const kaspiPhoneDisplay = formatKzPhone(CONFIG.whatsapp) || "+7 (707) 376-76-50";
   const paySummary = !isKaspiOrder
-    ? `Наличными (${formatCashChangeLabel(cashNum)})`
-    : "Kaspi Pay / Gold / Red";
+    ? `Наличные · ${formatCashChangeLabel(cashNum)}`
+    : "Kaspi";
 
   const heading = !crmEnabled
-    ? "Заказ сформирован — отправьте его в WhatsApp"
+    ? "Заказ сформирован"
     : savedLocally
-      ? "Заказ сохранён локально"
+      ? "Заказ сохранён"
       : "Заказ принят";
-
-  const kaspiPayBlock = isKaspiOrder
-    ? `
-      <a class="btn btn--primary" href="${KASPI_PAY_URL}" target="_blank" rel="noopener" style="width:100%;margin-bottom:8px">
-        Оплатить в Kaspi Pay
-      </a>
-      <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(sum)}" style="width:100%;margin-bottom:10px">
-        Скопировать сумму (${fmt(sum)})
-      </button>
-    `
-    : "";
 
   sheet.dataset.mode = "success";
   sheetBody.innerHTML = `
@@ -1230,14 +1275,13 @@ async function submitOrder(options = {}) {
       <div class="success-box__mark" aria-hidden="true">✓</div>
       <h2 class="success-box__title" id="sheetTitle">${esc(heading)}</h2>
       <p class="success-box__sub">
-        ${confirmedId ? `Номер заказа: <strong>#${esc(confirmedId)}</strong><br>` : ""}
-        Сумма к оплате: <strong>${fmt(sum)}</strong><br>
-        ${esc(addrText)} · ${esc(timeLabel)}<br>
+        ${confirmedId ? `Заказ <strong>#${esc(confirmedId)}</strong><br>` : ""}
+        Сумма: <strong>${fmt(grandTotal)}</strong><br>
+        ${esc(addrText)}<br>
         Оплата: ${esc(paySummary)}
       </p>
-      ${kaspiPayBlock}
       <a class="btn btn--wa" href="${waUrl}" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">
-        <span class="ico ico--wa"></span>Написать в WhatsApp / отправить чек
+        <span class="ico ico--wa"></span>Отправить чек в WhatsApp
       </a>
       <button type="button" class="link-btn" data-close>Вернуться в меню</button>
     </div>
@@ -1266,6 +1310,19 @@ if (searchClear && searchInput) {
     searchInput.focus();
   });
 }
+
+document.addEventListener("change", (e) => {
+  const zoneSel = e.target.closest("#coZone");
+  if (!zoneSel) return;
+  checkoutState.deliveryZone = zoneSel.value || "asyl_arman";
+  saveCheckoutState();
+  const noteText = sheet.querySelector("#deliveryNoteText");
+  if (noteText) noteText.textContent = getSelectedZone().eta;
+  const footSub = sheet.querySelector("#cartDeliverySub");
+  if (footSub) footSub.textContent = getDeliverySummaryText();
+  const totalEl = sheet.querySelector("#cartTotalValue");
+  if (totalEl) totalEl.textContent = fmt(totals().sum + getDeliveryFee());
+});
 
 document.addEventListener("input", (e) => {
   const cashCustom = e.target.closest("#coCashCustom");
@@ -1383,6 +1440,14 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  const giftBtn = e.target.closest("[data-gift-choice]");
+  if (giftBtn) {
+    checkoutState.giftChoice = giftBtn.dataset.giftChoice === "fries" ? "fries" : "compote";
+    saveCheckoutState();
+    sheet.querySelectorAll("[data-gift-choice]").forEach((b) => b.classList.toggle("is-active", b.dataset.giftChoice === checkoutState.giftChoice));
+    return;
+  }
+
   const delivBtn = e.target.closest("[data-delivery-type]");
   if (delivBtn) {
     const type = delivBtn.dataset.deliveryType;
@@ -1402,12 +1467,12 @@ document.addEventListener("click", (e) => {
     }
     const noteText = sheet.querySelector("#deliveryNoteText");
     if (noteText) {
-      noteText.textContent = isDeliv
-        ? "Доставка по городу и пригороду — условия и время уточняются при подтверждении заказа."
-        : "Самовывоз — адрес и готовность уточняются после оформления заказа.";
+      noteText.textContent = isDeliv ? getSelectedZone().eta : "Самовывоз — ЖК Асыл Арман, д. 9";
     }
     const footSub = sheet.querySelector("#cartDeliverySub");
-    if (footSub) footSub.textContent = isDeliv ? "Стоимость доставки уточнит оператор" : "Самовывоз";
+    if (footSub) footSub.textContent = getDeliverySummaryText();
+    const totalEl = sheet.querySelector("#cartTotalValue");
+    if (totalEl) totalEl.textContent = fmt(totals().sum + getDeliveryFee());
     return;
   }
 

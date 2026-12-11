@@ -554,7 +554,7 @@ function createOrderCard(order) {
     <div class="card-badges">
       <span class="badge ${meta.deliveryType === 'pickup' ? 'badge--pickup' : 'badge--delivery'}">${meta.deliveryType === 'pickup' ? 'Самовывоз' : 'Доставка'}</span>
       <span class="badge ${meta.paymentMethod === 'cash' ? 'badge--cash' : 'badge--kaspi'}">${esc(payLabel)}</span>
-      <span class="badge ${meta.paid ? 'badge--paid' : 'badge--unpaid'}">${meta.paid ? 'Оплачено' : 'Не оплачено'}</span>
+      <button type="button" class="badge badge--btn ${meta.paid ? 'badge--paid' : 'badge--unpaid'}" onclick="toggleOrderPaid(${order.id})" title="Отметить оплату">${meta.paid ? 'Оплачено' : 'Не оплачено'}</button>
       ${meta.isPreorder ? `<span class="badge badge--preorder">Предзаказ: ${esc(meta.timeLabel)}</span>` : ''}
       ${meta.source === 'phone' ? `<span class="badge badge--source">Телефон</span>` : ''}
     </div>
@@ -603,6 +603,7 @@ function renderBoard() {
   }
 
   document.getElementById('count-new').textContent = String(counts.new);
+  updatePaymentSummary();
   document.getElementById('count-ready').textContent = String(counts.ready);
   document.getElementById('count-completed').textContent = String(counts.completed);
   document.getElementById('count-cancelled').textContent = String(counts.cancelled);
@@ -645,9 +646,34 @@ window.moveOrderStatus = async function(orderId, newStatus) {
   showToast(`Заказ #${orderId}: ${labels[newStatus] || newStatus}`);
 };
 
-window.toggleCurrentOrderPaid = async function() {
-  if (!currentModalOrderId) return;
-  const order = orders.find((o) => o.id === currentModalOrderId);
+function updatePaymentSummary() {
+  const elKaspi = document.getElementById('sum-kaspi');
+  const elCash = document.getElementById('sum-cash');
+  const elTotal = document.getElementById('sum-total');
+  if (!elKaspi || !elCash || !elTotal) return;
+
+  const todayStr = new Date().toLocaleDateString('ru-RU');
+  let kaspiSum = 0;
+  let cashSum = 0;
+
+  orders.forEach((order) => {
+    if (!order || order.status === 'cancelled') return;
+    const dStr = order.created_at ? new Date(order.created_at).toLocaleDateString('ru-RU') : todayStr;
+    if (dStr !== todayStr) return;
+    const meta = extractOrderMeta(order);
+    if (!meta.paid) return;
+    const amt = Number(order.total) || 0;
+    if (meta.paymentMethod === 'cash') cashSum += amt;
+    else kaspiSum += amt;
+  });
+
+  elKaspi.textContent = fmtCurrency(kaspiSum);
+  elCash.textContent = fmtCurrency(cashSum);
+  elTotal.textContent = fmtCurrency(kaspiSum + cashSum);
+}
+
+window.toggleOrderPaid = async function(orderId) {
+  const order = orders.find((o) => o.id === orderId);
   if (!order) return;
   const curMeta = extractOrderMeta(order);
   const nextPaid = !curMeta.paid;
@@ -655,7 +681,7 @@ window.toggleCurrentOrderPaid = async function() {
   const prevItems = order.items;
   order.items = updatedItems;
 
-  openDetails(order.id);
+  if (currentModalOrderId === order.id) openDetails(order.id);
   renderBoard();
 
   if (supabaseClient) {
@@ -665,7 +691,7 @@ window.toggleCurrentOrderPaid = async function() {
       .eq('id', order.id);
     if (error) {
       order.items = prevItems;
-      openDetails(order.id);
+      if (currentModalOrderId === order.id) openDetails(order.id);
       renderBoard();
       showToast(`Не удалось обновить оплату: ${error.message}`, 'error');
       return;
@@ -673,7 +699,12 @@ window.toggleCurrentOrderPaid = async function() {
   } else {
     saveLocalOrders();
   }
-  showToast(nextPaid ? `Заказ #${order.id} отмечен как оплаченный` : `Отметка оплаты снята (#${order.id})`);
+  showToast(nextPaid ? `Заказ #${order.id} оплачен` : `Оплата снята с заказа #${order.id}`);
+};
+
+window.toggleCurrentOrderPaid = async function() {
+  if (!currentModalOrderId) return;
+  return window.toggleOrderPaid(currentModalOrderId);
 };
 
 window.openCancelForOrder = function(orderId) {
@@ -761,7 +792,7 @@ window.openDetails = function(orderId) {
     const statusMap = { new: 'Новый', ready: 'В работе', completed: 'Завершён', cancelled: 'Отменён' };
     badgesRow.innerHTML = `
       <span class="badge ${meta.deliveryType === 'pickup' ? 'badge--pickup' : 'badge--delivery'}">${meta.deliveryType === 'pickup' ? 'Самовывоз' : 'Доставка'}</span>
-      <span class="badge ${meta.paymentMethod === 'cash' ? 'badge--cash' : 'badge--kaspi'}">${meta.paymentMethod === 'cash' ? 'Наличные' : 'Kaspi Gold / Red'}</span>
+      <span class="badge ${meta.paymentMethod === 'cash' ? 'badge--cash' : 'badge--kaspi'}">${meta.paymentMethod === 'cash' ? 'Наличные' : 'Kaspi'}</span>
       <span class="badge ${meta.isPreorder ? 'badge--preorder' : 'badge--timer'}">${esc(meta.timeLabel)}</span>
       <span class="badge badge--timer">${esc(statusMap[order.status] || order.status)}</span>
     `;
@@ -782,7 +813,7 @@ window.openDetails = function(orderId) {
 
   document.getElementById('detail-payment').textContent = meta.paymentMethod === 'cash'
     ? (meta.cashChangeFrom > 0 ? `Наличные · сдача с ${fmtCurrency(meta.cashChangeFrom)}` : 'Наличные · без сдачи')
-    : `Kaspi Gold / Red · ${meta.paid ? 'оплачено' : 'не оплачено'}`;
+    : `Kaspi · ${meta.paid ? 'оплачено' : 'не оплачено'}`;
 
   document.getElementById('detail-time-cutlery').textContent =
     `${meta.timeLabel} · Приборы: ${meta.cutlery > 0 ? `${meta.cutlery} перс.` : 'не нужны'}`;
