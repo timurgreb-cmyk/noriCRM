@@ -1040,12 +1040,13 @@ async function insertOrderToSupabase(payload) {
   return { order: null, code: lastCode };
 }
 
-async function submitOrder() {
+async function submitOrder(options = {}) {
+  const kaspiPaidConfirmed = Boolean(options && options.kaspiPaidConfirmed);
   const errEl = sheet.querySelector("#checkoutError");
   const nameInput = sheet.querySelector("#coName");
   const phoneInput = sheet.querySelector("#coPhone");
   const addrInput = sheet.querySelector("#coAddress");
-  const submitBtn = sheet.querySelector("#checkoutSubmitBtn");
+  const submitBtn = sheet.querySelector("#checkoutSubmitBtn") || sheet.querySelector("#btnConfirmKaspiPaid");
 
   [nameInput, phoneInput, addrInput].forEach((el) => setFieldInvalidState(el, false));
   if (errEl) errEl.hidden = true;
@@ -1074,8 +1075,41 @@ async function submitOrder() {
   checkoutState.phone = formattedPhone;
   saveCheckoutState();
 
-  const waUrl = waLink(orderText());
   const { sum } = totals();
+  const KASPI_PAY_URL = "https://pay.kaspi.kz/pay/qavoafwl";
+
+  // Kaspi orders are NOT sent to cashier until client goes through Kaspi Pay step and confirms payment
+  if (checkoutState.payMethod !== "cash" && !kaspiPaidConfirmed) {
+    const addrPreview = formatStructuredAddress();
+    sheet.dataset.mode = "kaspi-pay";
+    sheetBody.innerHTML = `
+      <div class="success-box">
+        <div class="success-box__mark" aria-hidden="true">₸</div>
+        <h2 class="success-box__title" id="sheetTitle">Оплата через Kaspi Pay</h2>
+        <p class="success-box__sub">
+          Заказ будет отправлен на кухню сразу после оплаты.<br>
+          Сумма к оплате: <strong>${fmt(sum)}</strong><br>
+          ${esc(addrPreview)}
+        </p>
+        <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(sum)}" style="width:100%;margin-bottom:8px">
+          Скопировать сумму (${fmt(sum)})
+        </button>
+        <a class="btn btn--primary" href="${KASPI_PAY_URL}" target="_blank" rel="noopener" data-kaspi-open style="width:100%;margin-bottom:10px">
+          1. Оплатить в Kaspi Pay
+        </a>
+        <button type="button" class="btn btn--wa" id="btnConfirmKaspiPaid" data-confirm-kaspi-paid disabled style="width:100%;margin-bottom:10px;opacity:0.55">
+          2. Я оплатил(а) — отправить заказ
+        </button>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 12px;line-height:1.4">
+          Сначала нажмите «1. Оплатить в Kaspi Pay», завершите оплату в приложении Kaspi.kz и вернитесь сюда, чтобы нажать кнопку отправки.
+        </p>
+        <button type="button" class="link-btn" data-back-to-cart>Изменить способ оплаты / вернуться</button>
+      </div>
+    `;
+    return;
+  }
+
+  const waUrl = waLink(orderText());
   const orderItems = Object.entries(cart)
     .map(([id, q]) => {
       const it = ITEMS[id];
@@ -1104,6 +1138,7 @@ async function submitOrder() {
     paymentMethod: checkoutState.payMethod === "cash" ? "cash" : "kaspi",
     cashChangeFrom: cashNum,
     paid: false,
+    kaspiConfirmedByClient: kaspiPaidConfirmed,
     cutlery: checkoutState.cutlery,
     timeLabel,
     isPreorder,
@@ -1166,7 +1201,6 @@ async function submitOrder() {
   document.querySelectorAll("[data-action]").forEach((el) => (el.innerHTML = actionHTML(el.dataset.action)));
   updateCartBar();
 
-  const KASPI_PAY_URL = "https://pay.kaspi.kz/pay/qavoafwl";
   const isKaspiOrder = checkoutState.payMethod !== "cash";
   const kaspiPhoneDisplay = formatKzPhone(CONFIG.whatsapp) || "+7 (707) 376-76-50";
   const paySummary = !isKaspiOrder
@@ -1313,9 +1347,22 @@ document.addEventListener("click", (e) => {
     return;
   }
 
+  if (e.target.closest("[data-kaspi-open]")) {
+    const confirmBtn = sheet.querySelector("#btnConfirmKaspiPaid");
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.style.opacity = "1";
+    }
+    return;
+  }
+
+  if (e.target.closest("[data-confirm-kaspi-paid]")) {
+    submitOrder({ kaspiPaidConfirmed: true });
+    return;
+  }
+
   if (e.target.closest("[data-retry-order]")) {
-    renderCart();
-    submitOrder();
+    submitOrder({ kaspiPaidConfirmed: checkoutState.payMethod !== "cash" });
     return;
   }
 
