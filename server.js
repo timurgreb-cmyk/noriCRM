@@ -12,6 +12,7 @@ const notifyStatusHandler = require('./api/notify-status');
 const sendWhatsappHandler = require('./api/send-whatsapp');
 const verifyPinHandler = require('./api/verify-pin');
 const webhookHandler = require('./api/webhook');
+const iikoSyncHandler = require('./api/iiko-sync');
 
 // MIME types for static files
 const MIME_TYPES = {
@@ -50,6 +51,7 @@ function startServer(portToUse) {
 
     const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const pathname = parsedUrl.pathname;
+    req.query = Object.fromEntries(parsedUrl.searchParams.entries());
 
     let bodyData = '';
     req.on('data', chunk => { bodyData += chunk; });
@@ -69,6 +71,7 @@ function startServer(portToUse) {
       if (pathname === '/api/send-whatsapp') return sendWhatsappHandler(req, res);
       if (pathname === '/api/verify-pin') return verifyPinHandler(req, res);
       if (pathname === '/api/webhook') return webhookHandler(req, res);
+      if (pathname === '/api/iiko-sync') return iikoSyncHandler(req, res);
 
       // 2. Rewrite rules mirroring Vercel routes
       let relPath = pathname;

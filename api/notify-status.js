@@ -1,7 +1,28 @@
-// Green-API Status Notification Route
+// WhatsApp Order Status Notification Route
 const { sendWhatsAppMessage } = require('./_green-api');
 
-module.exports = async (req, res) => {
+function buildStatusMessage({ orderId, status, reason, total }) {
+  const totalPart = Number.isFinite(Number(total)) && Number(total) > 0
+    ? ` на сумму ${Math.round(Number(total)).toLocaleString('ru-RU')} тг`
+    : '';
+
+  if (status === 'new') {
+    return `Спасибо за заказ в SUSHI CITY! Ваш заказ #${orderId}${totalPart} получен и передан кассиру. Мы сообщим, как только кухня начнёт приготовление.`;
+  }
+  if (status === 'ready' || status === 'accepted') {
+    return `Ваш заказ #${orderId} принят кассиром SUSHI CITY! Кухня уже начала приготовление.`;
+  }
+  if (status === 'completed' || status === 'done') {
+    return `Ваш заказ #${orderId} выполнен и передан на выдачу/доставку. Приятного аппетита! Спасибо, что выбрали SUSHI CITY.`;
+  }
+  if (status === 'cancelled') {
+    const reasonPart = reason ? ` Причина: ${reason}.` : '';
+    return `Ваш заказ #${orderId} в SUSHI CITY был отменён.${reasonPart} Если возникли вопросы, напишите нам в ответ.`;
+  }
+  return `Статус вашего заказа #${orderId} в SUSHI CITY обновлён: ${status}.`;
+}
+
+async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
@@ -15,29 +36,19 @@ module.exports = async (req, res) => {
   }
 
   try {
-    const { orderId, phone, status, reason } = req.body || {};
+    const { orderId, phone, status, reason, total } = req.body || {};
 
     if (!orderId || !phone || !status) {
       return res.status(400).json({ error: 'orderId, phone, and status are required' });
     }
 
-    let messageText = '';
-    if (status === 'ready' || status === 'accepted') {
-      messageText = `Ваш заказ #${orderId} принят кассиром SUSHI CITY! Кухня уже начала приготовление.`;
-    } else if (status === 'completed') {
-      messageText = `Ваш заказ #${orderId} выполнен и передан клиенту. Приятного аппетита! Спасибо, что выбрали SUSHI CITY.`;
-    } else if (status === 'cancelled') {
-      const reasonPart = reason ? ` Причина: ${reason}.` : '';
-      messageText = `Ваш заказ #${orderId} в SUSHI CITY был отменён.${reasonPart} Если возникли вопросы, напишите нам в ответ.`;
-    } else {
-      messageText = `Статус вашего заказа #${orderId} в SUSHI CITY обновлён: ${status}.`;
-    }
-
+    const messageText = buildStatusMessage({ orderId, status, reason, total });
     const result = await sendWhatsAppMessage(phone, messageText);
 
     return res.status(200).json({
       success: true,
       sent: Boolean(result.sent),
+      provider: result.provider || 'none',
       statusCode: result.statusCode || 0,
       orderId,
       message: messageText,
@@ -46,4 +57,7 @@ module.exports = async (req, res) => {
     console.error('Error in notify-status:', err);
     return res.status(500).json({ error: err.message || 'Internal server error' });
   }
-};
+}
+
+module.exports = handler;
+module.exports.buildStatusMessage = buildStatusMessage;

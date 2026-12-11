@@ -1,5 +1,6 @@
 /**
- * Shared Green-API helper (underscore prefix keeps Vercel from exposing it as an HTTP route).
+ * Shared WhatsApp Business sender (supports both Meta WhatsApp Business Cloud API and Green-API).
+ * Underscore prefix keeps Vercel from exposing this file as an HTTP route.
  */
 
 function resolveGreenApiHost(instanceId) {
@@ -12,10 +13,9 @@ function resolveGreenApiHost(instanceId) {
   return 'https://api.green-api.com';
 }
 
-function formatKzChatId(phone) {
+function normalizeKzDigits(phone) {
   const raw = String(phone || '').trim();
   if (!raw) return '';
-  if (raw.includes('@c.us') || raw.includes('@g.us')) return raw;
   let digits = raw.replace(/\D/g, '');
   if (!digits) return '';
   if (digits.length === 11 && digits.startsWith('8')) {
@@ -23,21 +23,77 @@ function formatKzChatId(phone) {
   } else if (digits.length === 10 && digits.startsWith('7')) {
     digits = '7' + digits;
   }
-  return `${digits}@c.us`;
+  return digits;
 }
 
-async function sendWhatsAppMessage(phoneOrChatId, message) {
-  const instanceId = process.env.GREEN_API_INSTANCE_ID;
-  const token = process.env.GREEN_API_TOKEN;
+function formatKzChatId(phone) {
+  const raw = String(phone || '').trim();
+  if (!raw) return '';
+  if (raw.includes('@c.us') || raw.includes('@g.us')) return raw;
+  const digits = normalizeKzDigits(raw);
+  return digits ? `${digits}@c.us` : '';
+}
 
-  if (!instanceId || !token) {
-    console.warn('[Green-API] Instance ID or Token missing in process.env');
-    return { sent: false, statusCode: 0, error: 'GREEN_API_INSTANCE_ID or GREEN_API_TOKEN missing' };
+function isWhatsAppConfigured() {
+  const hasCloud = Boolean(
+    String(process.env.WHATSAPP_CLOUD_TOKEN || '').trim() &&
+    String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim()
+  );
+  const hasGreen = Boolean(
+    String(process.env.GREEN_API_INSTANCE_ID || '').trim() &&
+    String(process.env.GREEN_API_TOKEN || '').trim()
+  );
+  return hasCloud || hasGreen;
+}
+
+async function sendViaMetaCloudApi(phone, message) {
+  const token = String(process.env.WHATSAPP_CLOUD_TOKEN || '').trim();
+  const phoneNumberId = String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const version = String(process.env.WHATSAPP_API_VERSION || 'v21.0').trim();
+  const toDigits = normalizeKzDigits(phone);
+
+  if (!toDigits) {
+    return { sent: false, provider: 'meta_cloud', statusCode: 400, error: 'Invalid phone number' };
   }
 
+  const url = `https://graph.facebook.com/${version}/${phoneNumberId}/messages`;
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: toDigits,
+        type: 'text',
+        text: { preview_url: false, body: message },
+      }),
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { data = text; }
+
+    if (!response.ok) {
+      console.error('[WhatsApp Cloud API] HTTP error:', response.status, data);
+      return { sent: false, provider: 'meta_cloud', statusCode: response.status, data };
+    }
+    return { sent: true, provider: 'meta_cloud', statusCode: response.status, data };
+  } catch (err) {
+    console.error('[WhatsApp Cloud API] Network error:', err);
+    return { sent: false, provider: 'meta_cloud', statusCode: 0, error: err.message };
+  }
+}
+
+async function sendViaGreenApi(phoneOrChatId, message) {
+  const instanceId = String(process.env.GREEN_API_INSTANCE_ID || '').trim();
+  const token = String(process.env.GREEN_API_TOKEN || '').trim();
   const chatId = formatKzChatId(phoneOrChatId);
+
   if (!chatId) {
-    return { sent: false, statusCode: 400, error: 'Invalid phone number' };
+    return { sent: false, provider: 'green_api', statusCode: 400, error: 'Invalid phone number' };
   }
 
   const host = resolveGreenApiHost(instanceId);
@@ -55,18 +111,43 @@ async function sendWhatsAppMessage(phoneOrChatId, message) {
 
     if (!response.ok) {
       console.error('[Green-API] HTTP error:', response.status, data);
-      return { sent: false, statusCode: response.status, data };
+      return { sent: false, provider: 'green_api', statusCode: response.status, data };
     }
-    return { sent: true, statusCode: response.status, data };
+    return { sent: true, provider: 'green_api', statusCode: response.status, data };
   } catch (err) {
     console.error('[Green-API] Network error:', err);
-    return { sent: false, statusCode: 0, error: err.message };
+    return { sent: false, provider: 'green_api', statusCode: 0, error: err.message };
   }
 }
 
+async function sendWhatsAppMessage(phoneOrChatId, message) {
+  const hasCloud = Boolean(
+    String(process.env.WHATSAPP_CLOUD_TOKEN || '').trim() &&
+    String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim()
+  );
+  if (hasCloud) {
+    return sendViaMetaCloudApi(phoneOrChatId, message);
+  }
+
+  const hasGreen = Boolean(
+    String(process.env.GREEN_API_INSTANCE_ID || '').trim() &&
+    String(process.env.GREEN_API_TOKEN || '').trim()
+  );
+  if (hasGreen) {
+    return sendViaGreenApi(phoneOrChatId, message);
+  }
+
+  return {
+    sent: false,
+    provider: 'none',
+    statusCode: 0,
+    error: 'WhatsApp credentials not configured (set WHATSAPP_CLOUD_TOKEN + WHATSAPP_PHONE_NUMBER_ID or GREEN_API_INSTANCE_ID + GREEN_API_TOKEN)',
+  };
+}
+
 async function sendWhatsAppFile(phoneOrChatId, fileUrl, fileName, caption) {
-  const instanceId = process.env.GREEN_API_INSTANCE_ID;
-  const token = process.env.GREEN_API_TOKEN;
+  const instanceId = String(process.env.GREEN_API_INSTANCE_ID || '').trim();
+  const token = String(process.env.GREEN_API_TOKEN || '').trim();
   if (!instanceId || !token || !fileUrl) return { sent: false };
 
   const chatId = formatKzChatId(phoneOrChatId);
@@ -95,7 +176,9 @@ async function sendWhatsAppFile(phoneOrChatId, fileUrl, fileName, caption) {
 
 module.exports = {
   resolveGreenApiHost,
+  normalizeKzDigits,
   formatKzChatId,
+  isWhatsAppConfigured,
   sendWhatsAppMessage,
   sendWhatsAppFile,
 };

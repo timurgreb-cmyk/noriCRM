@@ -1,5 +1,9 @@
 // Server-side order insertion into Supabase with diagnostic status codes
+// and optional automatic forwarding to iiko Front & WhatsApp Business notifications.
 const { createClient } = require('@supabase/supabase-js');
+const { getIikoConfig, sendOrderToIiko } = require('./_iiko');
+const { isWhatsAppConfigured, sendWhatsAppMessage } = require('./_green-api');
+const { buildStatusMessage } = require('./notify-status');
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -55,7 +59,28 @@ module.exports = async (req, res) => {
       });
     }
 
-    return res.status(200).json({ ok: true, order: data[0] });
+    const createdOrder = data[0];
+    let iikoResult = { skipped: true };
+    const iikoCfg = getIikoConfig();
+    if (iikoCfg.apiLogin && iikoCfg.autoSend) {
+      iikoResult = await sendOrderToIiko(createdOrder);
+    }
+
+    let whatsappResult = { skipped: true };
+    if (isWhatsAppConfigured() && createdOrder.phone) {
+      try {
+        const msg = buildStatusMessage({
+          orderId: createdOrder.id,
+          status: 'new',
+          total: createdOrder.total,
+        });
+        whatsappResult = await sendWhatsAppMessage(createdOrder.phone, msg);
+      } catch (waErr) {
+        whatsappResult = { sent: false, error: waErr.message };
+      }
+    }
+
+    return res.status(200).json({ ok: true, order: createdOrder, iiko: iikoResult, whatsapp: whatsappResult });
   } catch (err) {
     console.error('Error in create-order:', err);
     return res.status(500).json({

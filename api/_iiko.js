@@ -1,0 +1,394 @@
+// Server-side integration with iikoCloud API (for iikoWeb / iiko Front)
+// Works automatically once IIKO_API_LOGIN is set in environment variables.
+
+const fs = require('fs');
+const path = require('path');
+
+const DEFAULT_IIKO_BASE = 'https://api-ru.iiko.services';
+const TOKEN_TTL_MS = 45 * 60 * 1000;
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+let tokenCache = { token: '', apiLogin: '', expiresAt: 0 };
+let metaCache = {
+  apiLogin: '',
+  expiresAt: 0,
+  organizationId: '',
+  organizationName: '',
+  terminalGroupId: '',
+  terminalGroupName: '',
+  deliveryOrderTypeId: '',
+  pickupOrderTypeId: '',
+  orderTypes: [],
+  paymentTypes: [],
+  products: [],
+  productByNormName: new Map(),
+};
+
+function getIikoConfig() {
+  const apiLogin = String(process.env.IIKO_API_LOGIN || '').trim();
+  const baseUrl = String(process.env.IIKO_API_URL || DEFAULT_IIKO_BASE).trim().replace(/\/+$/, '');
+  return {
+    apiLogin,
+    baseUrl,
+    organizationId: String(process.env.IIKO_ORGANIZATION_ID || '').trim(),
+    terminalGroupId: String(process.env.IIKO_TERMINAL_GROUP_ID || '').trim(),
+    autoSend: String(process.env.IIKO_AUTO_SEND || 'true').trim().toLowerCase() !== 'false',
+    sendPayments: String(process.env.IIKO_SEND_PAYMENTS || 'false').trim().toLowerCase() === 'true',
+  };
+}
+
+function normalizeName(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[«»"'`().,:;!?/\\+-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizePhoneForIiko(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '+77000000000';
+  if (digits.length === 11 && digits.startsWith('8')) {
+    return '+7' + digits.slice(1);
+  }
+  if (digits.length === 10) {
+    return '+7' + digits;
+  }
+  return '+' + digits;
+}
+
+function loadMenuOverrideMap() {
+  const candidates = [
+    path.join(process.cwd(), 'iiko-menu-map.json'),
+    path.join(__dirname, '..', 'iiko-menu-map.json'),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+          return raw;
+        }
+      }
+    } catch {}
+  }
+  return {};
+}
+
+async function iikoPost(baseUrl, endpoint, body, token = '') {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  try {
+    const res = await fetch(`${baseUrl}${endpoint}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body || {}),
+      signal: controller.signal,
+    });
+    const text = await res.text();
+    let json = {};
+    try {
+      json = text ? JSON.parse(text) : {};
+    } catch {
+      json = { raw: text };
+    }
+    if (!res.ok) {
+      const msg = json.errorDescription || json.error || json.message || `HTTP ${res.status}`;
+      const err = new Error(`iiko ${endpoint}: ${msg}`);
+      err.status = res.status;
+      err.details = json;
+      throw err;
+    }
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getAccessToken(cfg) {
+  const now = Date.now();
+  if (tokenCache.token && tokenCache.apiLogin === cfg.apiLogin && now < tokenCache.expiresAt) {
+    return tokenCache.token;
+  }
+  const data = await iikoPost(cfg.baseUrl, '/api/1/access_token', { apiLogin: cfg.apiLogin });
+  if (!data || !data.token) {
+    throw new Error('iiko /api/1/access_token did not return token');
+  }
+  tokenCache = {
+    token: data.token,
+    apiLogin: cfg.apiLogin,
+    expiresAt: now + TOKEN_TTL_MS,
+  };
+  return data.token;
+}
+
+async function getIikoContext(forceRefresh = false) {
+  const cfg = getIikoConfig();
+  if (!cfg.apiLogin) {
+    throw new Error('IIKO_API_LOGIN is not configured');
+  }
+
+  const now = Date.now();
+  if (!forceRefresh && metaCache.apiLogin === cfg.apiLogin && metaCache.organizationId && now < metaCache.expiresAt) {
+    return { cfg, token: await getAccessToken(cfg), meta: metaCache };
+  }
+
+  const token = await getAccessToken(cfg);
+
+  // 1. Organization
+  const orgRes = await iikoPost(cfg.baseUrl, '/api/1/organizations', { returnAdditionalInfo: false }, token);
+  const orgs = Array.isArray(orgRes.organizations) ? orgRes.organizations : [];
+  if (!orgs.length) {
+    throw new Error('No organizations found for this IIKO_API_LOGIN');
+  }
+  const selectedOrg = (cfg.organizationId && orgs.find((o) => o.id === cfg.organizationId)) || orgs[0];
+  const organizationId = selectedOrg.id;
+
+  // 2. Terminal Group
+  const tgRes = await iikoPost(cfg.baseUrl, '/api/1/terminal_groups', { organizationIds: [organizationId] }, token);
+  const tgGroups = Array.isArray(tgRes.terminalGroups) ? tgRes.terminalGroups : [];
+  const flatTerminals = [];
+  for (const g of tgGroups) {
+    const items = Array.isArray(g.items) ? g.items : [];
+    for (const item of items) flatTerminals.push(item);
+  }
+  if (!flatTerminals.length) {
+    throw new Error('No terminal groups found for organization in iikoCloud');
+  }
+  const selectedTg = (cfg.terminalGroupId && flatTerminals.find((t) => t.id === cfg.terminalGroupId)) || flatTerminals[0];
+
+  // 3. Order Types (Delivery & Pickup)
+  const otRes = await iikoPost(cfg.baseUrl, '/api/1/deliveries/order_types', { organizationIds: [organizationId] }, token);
+  const otGroups = Array.isArray(otRes.orderTypes) ? otRes.orderTypes : [];
+  const orderTypes = [];
+  for (const g of otGroups) {
+    const items = Array.isArray(g.items) ? g.items : [];
+    for (const item of items) {
+      if (!item.isDeleted) orderTypes.push(item);
+    }
+  }
+  const deliveryType =
+    orderTypes.find((t) => t.orderServiceType === 'DeliveryByCourier') ||
+    orderTypes.find((t) => /доставк/i.test(t.name || '')) ||
+    orderTypes[0];
+  const pickupType =
+    orderTypes.find((t) => t.orderServiceType === 'DeliveryByClient') ||
+    orderTypes.find((t) => /самовывоз/i.test(t.name || '')) ||
+    deliveryType;
+
+  // 4. Payment Types
+  const ptRes = await iikoPost(cfg.baseUrl, '/api/1/payment_types', { organizationIds: [organizationId] }, token);
+  const paymentTypes = (Array.isArray(ptRes.paymentTypes) ? ptRes.paymentTypes : []).filter((p) => !p.isDeleted);
+
+  // 5. Nomenclature (Products & Dishes)
+  const nomRes = await iikoPost(cfg.baseUrl, '/api/1/nomenclature', { organizationId }, token);
+  const rawProducts = Array.isArray(nomRes.products) ? nomRes.products : [];
+  const products = rawProducts.filter((p) => !p.isDeleted && (p.type === 'Dish' || p.type === 'Good' || p.type === 'Product' || !p.type));
+
+  const productByNormName = new Map();
+  for (const p of products) {
+    const norm = normalizeName(p.name);
+    if (norm && !productByNormName.has(norm)) {
+      productByNormName.set(norm, p);
+    }
+  }
+
+  metaCache = {
+    apiLogin: cfg.apiLogin,
+    expiresAt: now + CACHE_TTL_MS,
+    organizationId,
+    organizationName: selectedOrg.name || '',
+    terminalGroupId: selectedTg.id,
+    terminalGroupName: selectedTg.name || '',
+    deliveryOrderTypeId: deliveryType ? deliveryType.id : '',
+    pickupOrderTypeId: pickupType ? pickupType.id : '',
+    orderTypes: orderTypes.map((t) => ({ id: t.id, name: t.name, orderServiceType: t.orderServiceType })),
+    paymentTypes: paymentTypes.map((p) => ({ id: p.id, name: p.name, code: p.code, paymentTypeKind: p.paymentTypeKind })),
+    products: products.map((p) => ({ id: p.id, name: p.name, code: p.code, type: p.type })),
+    productByNormName,
+  };
+
+  return { cfg, token, meta: metaCache };
+}
+
+function matchProduct(itemName, meta, overrideMap) {
+  if (!itemName) return null;
+  const rawName = String(itemName).trim();
+  const overrideId = overrideMap[rawName] || overrideMap[normalizeName(rawName)];
+  if (overrideId) {
+    const byId = meta.products.find((p) => p.id === overrideId);
+    if (byId) return byId;
+    return { id: overrideId, name: rawName };
+  }
+
+  const norm = normalizeName(rawName);
+  if (meta.productByNormName.has(norm)) {
+    return meta.productByNormName.get(norm);
+  }
+
+  // Fallback fuzzy containment match
+  for (const [pNorm, prod] of meta.productByNormName.entries()) {
+    if (pNorm === norm) return prod;
+    if (pNorm.length >= 5 && norm.length >= 5 && (pNorm.includes(norm) || norm.includes(pNorm))) {
+      return prod;
+    }
+  }
+  return null;
+}
+
+function splitStreetAndHouse(streetStr) {
+  const s = String(streetStr || '').trim();
+  if (!s) return { street: 'Не указана', house: '1' };
+  const match = s.match(/^(.*?)[,\s]+(\d+[а-яА-Яa-zA-Z/-]*)$/);
+  if (match && match[1].trim()) {
+    return { street: match[1].trim(), house: match[2].trim() };
+  }
+  return { street: s, house: '1' };
+}
+
+function extractOrderParts(order) {
+  const rawItems = Array.isArray(order.items) ? order.items : [];
+  const metaItem = rawItems.find((it) => it && it.__meta === true) || {};
+  const dishes = rawItems.filter((it) => it && !it.__meta);
+  const deliveryType = metaItem.deliveryType || (/самовывоз/i.test(order.address || '') ? 'pickup' : 'delivery');
+  const addressParts = metaItem.addressParts || {};
+  return { dishes, metaItem, deliveryType, addressParts };
+}
+
+async function sendOrderToIiko(order) {
+  const cfg = getIikoConfig();
+  if (!cfg.apiLogin) {
+    return { ok: false, skipped: true, code: 'iiko_not_configured', error: 'IIKO_API_LOGIN not configured' };
+  }
+
+  try {
+    const { token, meta } = await getIikoContext(false);
+    const overrideMap = loadMenuOverrideMap();
+    const { dishes, metaItem, deliveryType, addressParts } = extractOrderParts(order);
+
+    const matchedItems = [];
+    const unmatchedNames = [];
+
+    for (const dish of dishes) {
+      const qty = Math.max(1, Number(dish.qty || dish.quantity || 1));
+      const matched = matchProduct(dish.name, meta, overrideMap);
+      if (matched) {
+        const entry = {
+          productId: matched.id,
+          type: 'Product',
+          amount: qty,
+        };
+        if (Number.isFinite(Number(dish.price)) && Number(dish.price) >= 0) {
+          entry.price = Number(dish.price);
+        }
+        matchedItems.push(entry);
+      } else {
+        unmatchedNames.push(`${dish.name} x${qty}`);
+      }
+    }
+
+    if (!matchedItems.length) {
+      return {
+        ok: false,
+        code: 'iiko_no_matched_products',
+        error: 'Ни одно блюдо из заказа не найдено в номенклатуре iiko',
+        unmatchedNames,
+      };
+    }
+
+    const commentLines = [];
+    if (metaItem.paymentMethod) {
+      const payLabel = metaItem.paymentMethod === 'cash' ? 'Наличные' : 'Kaspi / Перевод';
+      commentLines.push(`Оплата: ${payLabel}${metaItem.cashChangeFrom ? ` (сдача с ${metaItem.cashChangeFrom})` : ''}`);
+    }
+    if (metaItem.cutlery) commentLines.push(`Приборы: ${metaItem.cutlery}`);
+    if (metaItem.timeLabel) commentLines.push(`Время: ${metaItem.timeLabel}`);
+    if (metaItem.comment) commentLines.push(`Комментарий клиента: ${metaItem.comment}`);
+    if (unmatchedNames.length) {
+      commentLines.push(`Не сопоставлено с iiko: ${unmatchedNames.join(', ')}`);
+    }
+
+    const orderPayload = {
+      externalNumber: String(order.id || ''),
+      phone: normalizePhoneForIiko(order.phone),
+      orderTypeId: deliveryType === 'pickup' ? meta.pickupOrderTypeId : meta.deliveryOrderTypeId,
+      customer: {
+        name: String(order.name || 'Клиент с сайта').trim(),
+        type: 'one-time',
+      },
+      comment: commentLines.join(' | ').slice(0, 500),
+      items: matchedItems,
+    };
+
+    if (deliveryType !== 'pickup') {
+      const { street, house } = splitStreetAndHouse(addressParts.street || order.address);
+      orderPayload.deliveryPoint = {
+        address: {
+          street: { name: street },
+          house,
+          flat: addressParts.apt ? String(addressParts.apt) : undefined,
+          entrance: addressParts.entrance ? String(addressParts.entrance) : undefined,
+          floor: addressParts.floor ? String(addressParts.floor) : undefined,
+          doorphone: addressParts.intercom ? String(addressParts.intercom) : undefined,
+        },
+        comment: String(order.address || '').slice(0, 255),
+      };
+    }
+
+    if (cfg.sendPayments && meta.paymentTypes.length && Number(order.total) > 0) {
+      const isCash = metaItem.paymentMethod === 'cash';
+      const pt =
+        meta.paymentTypes.find((p) => (isCash ? p.paymentTypeKind === 'Cash' : p.paymentTypeKind !== 'Cash')) ||
+        meta.paymentTypes[0];
+      if (pt) {
+        orderPayload.payments = [
+          {
+            paymentTypeKind: pt.paymentTypeKind,
+            sum: Number(order.total),
+            paymentTypeId: pt.id,
+            isProcessedExternally: false,
+          },
+        ];
+      }
+    }
+
+    const createRes = await iikoPost(
+      cfg.baseUrl,
+      '/api/1/deliveries/create',
+      {
+        organizationId: meta.organizationId,
+        terminalGroupId: meta.terminalGroupId,
+        createOrderSettings: { transportToFrontTimeout: 15 },
+        order: orderPayload,
+      },
+      token
+    );
+
+    const orderInfo = createRes.orderInfo || {};
+    return {
+      ok: true,
+      iikoOrderId: orderInfo.id || null,
+      creationStatus: orderInfo.creationStatus || 'InProgress',
+      unmatchedNames,
+    };
+  } catch (err) {
+    console.error('sendOrderToIiko error:', err);
+    return {
+      ok: false,
+      code: 'iiko_api_error',
+      error: err.message || 'iikoCloud request failed',
+    };
+  }
+}
+
+module.exports = {
+  getIikoConfig,
+  getIikoContext,
+  matchProduct,
+  loadMenuOverrideMap,
+  sendOrderToIiko,
+};
