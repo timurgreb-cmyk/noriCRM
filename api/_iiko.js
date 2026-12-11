@@ -25,10 +25,14 @@ let metaCache = {
 };
 
 function getIikoConfig() {
-  const apiLogin = String(process.env.IIKO_API_LOGIN || '').trim();
+  const apiLogin = String(process.env.IIKO_API_LOGIN || process.env.IIKO_API_KEY || '').trim();
+  const clientSecret = String(process.env.IIKO_CLIENT_SECRET || '').trim();
+  const appId = String(process.env.IIKO_APP_ID || '').trim();
   const baseUrl = String(process.env.IIKO_API_URL || DEFAULT_IIKO_BASE).trim().replace(/\/+$/, '');
   return {
     apiLogin,
+    clientSecret,
+    appId,
     baseUrl,
     organizationId: String(process.env.IIKO_ORGANIZATION_ID || '').trim(),
     terminalGroupId: String(process.env.IIKO_TERMINAL_GROUP_ID || '').trim(),
@@ -111,19 +115,30 @@ async function iikoPost(baseUrl, endpoint, body, token = '') {
 
 async function getAccessToken(cfg) {
   const now = Date.now();
-  if (tokenCache.token && tokenCache.apiLogin === cfg.apiLogin && now < tokenCache.expiresAt) {
+  const cacheKey = `${cfg.apiLogin}:${cfg.clientSecret}:${cfg.appId}`;
+  if (tokenCache.token && tokenCache.apiLogin === cacheKey && now < tokenCache.expiresAt) {
     return tokenCache.token;
   }
-  const data = await iikoPost(cfg.baseUrl, '/api/1/access_token', { apiLogin: cfg.apiLogin });
-  if (!data || !data.token) {
-    throw new Error('iiko /api/1/access_token did not return token');
+
+  let data;
+  if (cfg.clientSecret) {
+    const v2Body = { apiKey: cfg.apiLogin, clientSecret: cfg.clientSecret };
+    if (cfg.appId) v2Body.appId = cfg.appId;
+    data = await iikoPost(cfg.baseUrl, '/api/v2/access_token', v2Body);
+  } else {
+    data = await iikoPost(cfg.baseUrl, '/api/1/access_token', { apiLogin: cfg.apiLogin });
+  }
+
+  const token = data && (data.token || data.accessToken);
+  if (!token) {
+    throw new Error('iiko access_token did not return token');
   }
   tokenCache = {
-    token: data.token,
-    apiLogin: cfg.apiLogin,
+    token,
+    apiLogin: cacheKey,
     expiresAt: now + TOKEN_TTL_MS,
   };
-  return data.token;
+  return token;
 }
 
 async function getIikoContext(forceRefresh = false) {
