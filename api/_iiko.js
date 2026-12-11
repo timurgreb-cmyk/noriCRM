@@ -207,7 +207,7 @@ async function getIikoContext(forceRefresh = false) {
   const ptRes = await iikoPost(cfg.baseUrl, '/api/1/payment_types', { organizationIds: [organizationId] }, token);
   const paymentTypes = (Array.isArray(ptRes.paymentTypes) ? ptRes.paymentTypes : []).filter((p) => !p.isDeleted);
 
-  // 5. External Menu v2 (/api/2/menu + /api/2/menu/by_id) with fallback to /api/1/nomenclature
+  // 5. External Menu v3 (/api/2/menu + /api/menu/v3/by_id) with fallback to /api/1/nomenclature
   const products = [];
   const menusRes = await iikoPost(cfg.baseUrl, '/api/2/menu', {}, token);
   const extMenus = Array.isArray(menusRes.externalMenus) ? menusRes.externalMenus : [];
@@ -215,23 +215,22 @@ async function getIikoContext(forceRefresh = false) {
     const targetMenuId = String(process.env.IIKO_EXTERNAL_MENU_ID || extMenus[0].id);
     const menuData = await iikoPost(
       cfg.baseUrl,
-      '/api/2/menu/by_id',
-      { externalMenuId: targetMenuId, organizationIds: [organizationId] },
+      '/api/menu/v3/by_id',
+      { externalMenuId: targetMenuId, organizationId },
       token
     );
-    const categories = Array.isArray(menuData.itemCategories) ? menuData.itemCategories : [];
-    for (const cat of categories) {
-      const catItems = Array.isArray(cat.items) ? cat.items : [];
-      for (const it of catItems) {
+    const groups = Array.isArray(menuData.itemsGroups) ? menuData.itemsGroups : [];
+    for (const grp of groups) {
+      const grpItems = Array.isArray(grp.items) ? grp.items : [];
+      for (const it of grpItems) {
         if (!it || it.isHidden) continue;
-        const firstSize = Array.isArray(it.itemSizes) && it.itemSizes[0];
-        const firstPrice = firstSize && Array.isArray(firstSize.prices) && firstSize.prices[0];
+        const firstSize = Array.isArray(it.sizePrices) && it.sizePrices[0];
         products.push({
-          id: it.itemId || it.id,
-          name: it.name || '',
-          code: it.sku || '',
+          id: it.productId || it.itemId || it.id,
+          name: String(it.name || '').trim(),
+          code: (firstSize && firstSize.sku) || it.sku || '',
           type: 'Product',
-          price: firstPrice && Number.isFinite(Number(firstPrice.price)) ? Number(firstPrice.price) : undefined,
+          price: firstSize && Number.isFinite(Number(firstSize.price)) ? Number(firstSize.price) : undefined,
         });
       }
     }
@@ -429,6 +428,17 @@ async function sendOrderToIiko(order) {
     );
 
     const orderInfo = createRes.orderInfo || {};
+    const isErr = orderInfo.creationStatus === 'Error';
+    const errInfo = orderInfo.errorInfo || {};
+    if (isErr) {
+      return {
+        ok: false,
+        code: errInfo.code || 'iiko_order_error',
+        error: errInfo.message || errInfo.description || 'iiko rejected order',
+        creationStatus: orderInfo.creationStatus,
+        unmatchedNames,
+      };
+    }
     return {
       ok: true,
       iikoOrderId: orderInfo.id || null,
