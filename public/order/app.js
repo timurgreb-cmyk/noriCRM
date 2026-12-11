@@ -620,8 +620,7 @@ function orderText() {
   const payLabel = checkoutState.payMethod === "cash"
     ? `Наличными (${formatCashChangeLabel(checkoutState.cashChange)})`
     : "Kaspi Gold / Red";
-  const { activeSlot } = resolveScheduleSelection();
-  const readiness = activeSlot ? activeSlot.whatsappLabel : "Как можно скорее";
+  const readiness = "Как можно скорее";
   const comment = checkoutState.comment.trim() || "—";
 
   return [
@@ -902,7 +901,7 @@ function renderCart() {
           </div>
           <div class="kaspi-note" id="kaspiNoteWrap"${isKaspi ? "" : " hidden"}>
             <div class="kaspi-note__text">
-              Перевод Kaspi: <strong>${esc(formatKzPhone(CONFIG.whatsapp) || "+7 (707) 376-76-50")}</strong> (Айгерим А.) или Kaspi Red при получении.
+              Прямая оплата через <strong>Kaspi Pay</strong> откроется сразу после оформления заказа (или перевод на <strong>${esc(formatKzPhone(CONFIG.whatsapp) || "+7 (707) 376-76-50")}</strong>).
             </div>
             <button type="button" class="kaspi-copy-btn" data-copy-kaspi>Копировать</button>
           </div>
@@ -924,11 +923,6 @@ function renderCart() {
               value="${isCustomCash ? esc(curCash) : ""}"
             />
           </div>
-        </div>
-
-        <div class="checkout-field">
-          <span class="checkout-label">Время получения</span>
-          <div id="cartSlotPickerWrap">${renderSlotPickerMarkup()}</div>
         </div>
 
         <div class="checkout-field">
@@ -1090,9 +1084,8 @@ async function submitOrder() {
     })
     .filter(Boolean);
 
-  const { activeSlot } = resolveScheduleSelection();
-  const timeLabel = activeSlot ? activeSlot.whatsappLabel : "Как можно скорее";
-  const isPreorder = Boolean(activeSlot && activeSlot.id !== "asap");
+  const timeLabel = "Как можно скорее";
+  const isPreorder = false;
   const addrText = formatStructuredAddress();
   const cashNum = checkoutState.payMethod === "cash"
     ? Number(String(checkoutState.cashChange || "").replace(/\D/g, "")) || 0
@@ -1173,16 +1166,29 @@ async function submitOrder() {
   document.querySelectorAll("[data-action]").forEach((el) => (el.innerHTML = actionHTML(el.dataset.action)));
   updateCartBar();
 
+  const KASPI_PAY_URL = "https://pay.kaspi.kz/pay/qavoafwl";
+  const isKaspiOrder = checkoutState.payMethod !== "cash";
   const kaspiPhoneDisplay = formatKzPhone(CONFIG.whatsapp) || "+7 (707) 376-76-50";
-  const paySummary = checkoutState.payMethod === "cash"
+  const paySummary = !isKaspiOrder
     ? `Наличными (${formatCashChangeLabel(cashNum)})`
-    : `Kaspi Gold / Red (${kaspiPhoneDisplay})`;
+    : "Kaspi Pay / Gold / Red";
 
   const heading = !crmEnabled
     ? "Заказ сформирован — отправьте его в WhatsApp"
     : savedLocally
       ? "Заказ сохранён локально"
       : "Заказ принят";
+
+  const kaspiPayBlock = isKaspiOrder
+    ? `
+      <a class="btn btn--primary" href="${KASPI_PAY_URL}" target="_blank" rel="noopener" style="width:100%;margin-bottom:8px">
+        Оплатить в Kaspi Pay
+      </a>
+      <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(sum)}" style="width:100%;margin-bottom:10px">
+        Скопировать сумму (${fmt(sum)})
+      </button>
+    `
+    : "";
 
   sheet.dataset.mode = "success";
   sheetBody.innerHTML = `
@@ -1195,6 +1201,7 @@ async function submitOrder() {
         ${esc(addrText)} · ${esc(timeLabel)}<br>
         Оплата: ${esc(paySummary)}
       </p>
+      ${kaspiPayBlock}
       <a class="btn btn--wa" href="${waUrl}" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">
         <span class="ico ico--wa"></span>Написать в WhatsApp / отправить чек
       </a>
@@ -1280,6 +1287,18 @@ document.addEventListener("click", (e) => {
     saveCheckoutState();
     const out = sheet.querySelector("#coCutleryOut");
     if (out) out.textContent = cutleryLabel(checkoutState.cutlery);
+    return;
+  }
+
+  const copySumBtn = e.target.closest("[data-copy-sum]");
+  if (copySumBtn) {
+    const val = String(copySumBtn.dataset.copySum || "");
+    if (val && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).catch(() => {});
+    }
+    const prev = copySumBtn.textContent;
+    copySumBtn.textContent = "Сумма скопирована";
+    setTimeout(() => { copySumBtn.textContent = prev; }, 1800);
     return;
   }
 

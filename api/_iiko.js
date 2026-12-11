@@ -163,9 +163,17 @@ async function getIikoContext(forceRefresh = false) {
   const selectedOrg = (cfg.organizationId && orgs.find((o) => o.id === cfg.organizationId)) || orgs[0];
   const organizationId = selectedOrg.id;
 
-  // 2. Terminal Group
-  const tgRes = await iikoPost(cfg.baseUrl, '/api/1/terminal_groups', { organizationIds: [organizationId] }, token);
-  const tgGroups = Array.isArray(tgRes.terminalGroups) ? tgRes.terminalGroups : [];
+  // 2. Terminal Group (includeDisabled: true ensures groups in sleep/standby are also visible)
+  const tgRes = await iikoPost(
+    cfg.baseUrl,
+    '/api/1/terminal_groups',
+    { organizationIds: [organizationId], includeDisabled: true },
+    token
+  );
+  const tgGroups = [
+    ...(Array.isArray(tgRes.terminalGroups) ? tgRes.terminalGroups : []),
+    ...(Array.isArray(tgRes.terminalGroupsInSleep) ? tgRes.terminalGroupsInSleep : []),
+  ];
   const flatTerminals = [];
   for (const g of tgGroups) {
     const items = Array.isArray(g.items) ? g.items : [];
@@ -191,7 +199,7 @@ async function getIikoContext(forceRefresh = false) {
     orderTypes.find((t) => /доставк/i.test(t.name || '')) ||
     orderTypes[0];
   const pickupType =
-    orderTypes.find((t) => t.orderServiceType === 'DeliveryByClient') ||
+    orderTypes.find((t) => t.orderServiceType === 'DeliveryPickUp' || t.orderServiceType === 'DeliveryByClient') ||
     orderTypes.find((t) => /самовывоз/i.test(t.name || '')) ||
     deliveryType;
 
@@ -199,10 +207,47 @@ async function getIikoContext(forceRefresh = false) {
   const ptRes = await iikoPost(cfg.baseUrl, '/api/1/payment_types', { organizationIds: [organizationId] }, token);
   const paymentTypes = (Array.isArray(ptRes.paymentTypes) ? ptRes.paymentTypes : []).filter((p) => !p.isDeleted);
 
-  // 5. Nomenclature (Products & Dishes)
-  const nomRes = await iikoPost(cfg.baseUrl, '/api/1/nomenclature', { organizationId }, token);
-  const rawProducts = Array.isArray(nomRes.products) ? nomRes.products : [];
-  const products = rawProducts.filter((p) => !p.isDeleted && (p.type === 'Dish' || p.type === 'Good' || p.type === 'Product' || !p.type));
+  // 5. External Menu v2 (/api/2/menu + /api/2/menu/by_id) with fallback to /api/1/nomenclature
+  const products = [];
+  const menusRes = await iikoPost(cfg.baseUrl, '/api/2/menu', {}, token);
+  const extMenus = Array.isArray(menusRes.externalMenus) ? menusRes.externalMenus : [];
+  if (extMenus.length > 0) {
+    const targetMenuId = String(process.env.IIKO_EXTERNAL_MENU_ID || extMenus[0].id);
+    const menuData = await iikoPost(
+      cfg.baseUrl,
+      '/api/2/menu/by_id',
+      { externalMenuId: targetMenuId, organizationIds: [organizationId] },
+      token
+    );
+    const categories = Array.isArray(menuData.itemCategories) ? menuData.itemCategories : [];
+    for (const cat of categories) {
+      const catItems = Array.isArray(cat.items) ? cat.items : [];
+      for (const it of catItems) {
+        if (!it || it.isHidden) continue;
+        const firstSize = Array.isArray(it.itemSizes) && it.itemSizes[0];
+        const firstPrice = firstSize && Array.isArray(firstSize.prices) && firstSize.prices[0];
+        products.push({
+          id: it.itemId || it.id,
+          name: it.name || '',
+          code: it.sku || '',
+          type: 'Product',
+          price: firstPrice && Number.isFinite(Number(firstPrice.price)) ? Number(firstPrice.price) : undefined,
+        });
+      }
+    }
+  } else {
+    try {
+      const nomRes = await iikoPost(cfg.baseUrl, '/api/1/nomenclature', { organizationId }, token);
+      const rawProducts = Array.isArray(nomRes.products) ? nomRes.products : [];
+      for (const p of rawProducts) {
+        if (!p.isDeleted && (p.type === 'Dish' || p.type === 'Good' || p.type === 'Product' || !p.type)) {
+          products.push({ id: p.id, name: p.name, code: p.code, type: p.type });
+        }
+      }
+    } catch (nomErr) {
+      console.warn('iiko /api/1/nomenclature fallback unavailable:', nomErr.message);
+    }
+  }
 
   const productByNormName = new Map();
   for (const p of products) {
