@@ -1022,7 +1022,7 @@ window.printOrderReceipt = function(orderId) {
     <div class="pr-hr"></div>
     <div><span class="pr-bold">Клиент:</span> ${esc(order.name)}</div>
     <div><span class="pr-bold">Тел:</span> ${esc(order.phone)}</div>
-    <div><span class="pr-bold">Получение:</span> ${esc(meta.deliveryType === 'pickup' ? 'Самовывоз' : order.address)}</div>
+    <div><span class="pr-bold">${meta.deliveryType === 'pickup' ? 'Получение:' : 'Адрес:'}</span> <span class="pr-bold">${esc(meta.deliveryType === 'pickup' ? 'Самовывоз' : order.address)}</span></div>
     <div><span class="pr-bold">Время:</span> ${esc(meta.timeLabel)}</div>
     <div><span class="pr-bold">Оплата:</span> ${esc(payLine)}</div>
     <div><span class="pr-bold">Приборы:</span> ${esc(meta.cutlery)} перс.</div>
@@ -1034,6 +1034,7 @@ window.printOrderReceipt = function(orderId) {
     <div class="pr-cut">--- ЛИНИЯ ОТРЕЗА ДЛЯ КУХНИ ---</div>
     <div class="pr-head">КУХНЯ · #${esc(order.id)}</div>
     <div class="pr-sub">${esc(meta.deliveryType === 'pickup' ? 'САМОВЫВОЗ' : 'ДОСТАВКА')} · ${esc(meta.timeLabel)}</div>
+    ${meta.deliveryType !== 'pickup' ? `<div style="margin-bottom:4px;"><span class="pr-bold">Адрес:</span> ${esc(order.address)}</div>` : ''}
     ${items.map((it) => `<div><span class="pr-bold">${esc(it.quantity || 1)}x</span> ${esc(it.name)}</div>`).join('')}
     <div style="margin-top:4px;"><span class="pr-bold">Приборы:</span> ${esc(meta.cutlery)} перс.</div>
     ${meta.comment ? `<div><span class="pr-bold">Комм.:</span> ${esc(meta.comment)}</div>` : ''}

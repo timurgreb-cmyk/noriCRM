@@ -385,6 +385,8 @@ async function sendOrderToIiko(order) {
 
     if (deliveryType !== 'pickup') {
       const fullAddr = String(order.address || addressParts.street || 'Алматы, ЖК Асыл Арман д.9').trim();
+      commentLines.unshift(`Адрес: ${fullAddr}`);
+      orderPayload.comment = commentLines.join(' | ').slice(0, 500);
       orderPayload.deliveryPoint = {
         address: {
           type: 'city',
