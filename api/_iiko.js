@@ -384,17 +384,17 @@ async function sendOrderToIiko(order) {
     };
 
     if (deliveryType !== 'pickup') {
-      const { street, house } = splitStreetAndHouse(addressParts.street || order.address);
+      const fullAddr = String(order.address || addressParts.street || 'Алматы, ЖК Асыл Арман д.9').trim();
       orderPayload.deliveryPoint = {
         address: {
-          street: { name: street },
-          house,
+          type: 'city',
+          line1: fullAddr.slice(0, 250),
           flat: addressParts.apt ? String(addressParts.apt) : undefined,
           entrance: addressParts.entrance ? String(addressParts.entrance) : undefined,
           floor: addressParts.floor ? String(addressParts.floor) : undefined,
           doorphone: addressParts.intercom ? String(addressParts.intercom) : undefined,
         },
-        comment: String(order.address || '').slice(0, 255),
+        comment: fullAddr.slice(0, 255),
       };
     }
 
