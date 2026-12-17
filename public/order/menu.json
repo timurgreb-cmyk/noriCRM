@@ -1189,25 +1189,6 @@
           ]
         },
         {
-          "uid": "chicken-legs",
-          "name": "Куриные ножки",
-          "img": "img/chicken_legs.jpg",
-          "pickerTitle": "Выберите порцию:",
-          "desc": "Аппетитные куриные голени в хрустящей панировке.",
-          "variants": [
-            {
-              "name": "3 шт",
-              "weight": "3 шт",
-              "price": 1990
-            },
-            {
-              "name": "5 шт",
-              "weight": "5 шт",
-              "price": 2990
-            }
-          ]
-        },
-        {
           "uid": "chicken-strips",
           "name": "Стрипсы",
           "weight": "5 шт",
