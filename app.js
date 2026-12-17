@@ -469,8 +469,15 @@ window.sendWaStatusFromCard = async function(orderId, stage) {
     msg = `Статус вашего заказа #${order.id} обновлён. SUSHI CITY`;
   }
 
-  // Open WhatsApp Business synchronously inside click gesture so tablet/PWA never blocks the redirect
-  const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  // Copy message as instant backup in case WhatsApp Business strips query text on an existing chat
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg).catch(() => {});
+    }
+  } catch {}
+
+  // Use api.whatsapp.com/send synchronously (preserves &text= in WhatsApp Business better than wa.me)
+  const url = `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(msg)}`;
   const win = window.open(url, '_blank', 'noopener');
   if (!win) {
     window.location.assign(url);
