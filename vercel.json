@@ -5,12 +5,14 @@
   "outputDirectory": "public",
   "redirects": [
     { "source": "/crm", "destination": "/crm/", "permanent": false },
-    { "source": "/pos", "destination": "/crm/", "permanent": false }
+    { "source": "/pos", "destination": "/crm/", "permanent": false },
+    { "source": "/admin", "destination": "/admin/", "permanent": false }
   ],
   "rewrites": [
     { "source": "/order", "destination": "/order.html" },
     { "source": "/menu", "destination": "/order.html" },
     { "source": "/crm/", "destination": "/crm/index.html" },
+    { "source": "/admin/", "destination": "/admin/index.html" },
     { "source": "/public/:path*", "destination": "/:path*" }
   ],
   "headers": [
@@ -24,6 +26,10 @@
     },
     {
       "source": "/crm/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/admin/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     }
   ]

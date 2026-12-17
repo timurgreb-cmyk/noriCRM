@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e0f12" />
+  <title>SUSHI CITY — Админ-панель меню</title>
+  <link rel="icon" type="image/svg+xml" href="/menu2026/logo-badge.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0e0f12;
+      --surface: #171920;
+      --surface-2: #20232d;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f5f6fa;
+      --muted: #9aa0ae;
+      --accent: #e84a18;
+      --accent-hover: #ff5b26;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .pin-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .pin-card h1 { margin: 12px 0 6px; font-size: 1.25rem; font-weight: 800; }
+    .pin-card p { margin: 0 0 18px; color: var(--muted); font-size: 0.88rem; }
+    .pin-input {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 1.25rem;
+      letter-spacing: 0.35em;
+      text-align: center;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    .pin-error { color: var(--red); font-size: 0.84rem; min-height: 20px; margin-bottom: 8px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: filter 0.14s ease, transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-surface { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-surface:hover { filter: brightness(1.12); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-green { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .btn-red { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    .app[hidden] { display: none; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(14, 15, 18, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.05rem; font-weight: 800; letter-spacing: 0.02em; }
+    .brand span { color: var(--accent); }
+    .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 18px 20px 60px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1 1 260px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .stats-pill {
+      padding: 9px 13px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .stats-pill strong { color: var(--text); }
+
+    .cat-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .cat-tab {
+      white-space: nowrap;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cat-tab.is-active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .items-list { display: flex; flex-direction: column; gap: 8px; }
+    .item-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 120px 115px auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .item-row.is-stopped { opacity: 0.58; border-color: rgba(239, 68, 68, 0.35); }
+    .item-row.is-edited { border-color: rgba(232, 74, 24, 0.45); }
+    .item-title { font-weight: 700; font-size: 0.94rem; margin-bottom: 2px; }
+    .item-meta { font-size: 0.78rem; color: var(--muted); }
+    .price-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-align: right;
+    }
+    .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      width: min(480px, calc(100vw - 24px));
+      padding: 22px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+    .dlg-title { margin: 0 0 14px; font-size: 1.1rem; font-weight: 800; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    @media (max-width: 780px) {
+      .item-row { grid-template-columns: 1fr 1fr; }
+      .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <section class="pin-screen" id="pinScreen">
+    <div class="pin-card">
+      <img src="/menu2026/logo-badge.svg" alt="SUSHI CITY" width="56" height="56" />
+      <h1>Админ-панель меню</h1>
+      <p>Введите PIN-код кассира или собственника</p>
+      <input type="password" inputmode="numeric" maxlength="8" class="pin-input" id="pinInput" placeholder="••••" autocomplete="off" />
+      <div class="pin-error" id="pinError"></div>
+      <button type="button" class="btn btn-primary" id="btnPinSubmit" style="width:100%">Войти</button>
+    </div>
+  </section>
+
+  <div class="app" id="adminApp" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <img src="/menu2026/logo-badge.svg" alt="" width="34" height="34" />
+        <h1>SUSHI <span>CITY</span> · Админка</h1>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btnAddDish">+ Новое блюдо</button>
+        <button type="button" class="btn btn-surface btn-sm" id="btnExportJson">Скачать menu.json</button>
+        <a href="/order" target="_blank" class="btn btn-surface btn-sm">Открыть сайт</a>
+        <a href="/crm/" target="_blank" class="btn btn-surface btn-sm">Касса</a>
+        <button type="button" class="btn btn-surface btn-sm" id="btnLogout">Выйти</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="toolbar">
+        <input type="search" class="search-input" id="searchInput" placeholder="Поиск блюда по названию..." />
+        <div class="stats-pill" id="statsPill">Загрузка...</div>
+      </div>
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="items-list" id="itemsList"></div>
+    </main>
+  </div>
+
+  <dialog id="editDialog">
+    <h2 class="dlg-title" id="dlgTitle">Редактирование блюда</h2>
+    <div class="field" id="dlgCatField" hidden>
+      <label for="dlgCategory">Категория</label>
+      <select id="dlgCategory"></select>
+    </div>
+    <div class="field">
+      <label for="dlgName">Название блюда</label>
+      <input type="text" id="dlgName" />
+    </div>
+    <div class="field">
+      <label for="dlgWeight">Вес или порция</label>
+      <input type="text" id="dlgWeight" placeholder="Например: 8 шт · 260 г" />
+    </div>
+    <div class="field">
+      <label for="dlgPrice">Цена в тенге</label>
+      <input type="number" id="dlgPrice" min="0" step="10" />
+    </div>
+    <div class="field">
+      <label for="dlgDesc">Описание</label>
+      <textarea id="dlgDesc" rows="3"></textarea>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn btn-surface" id="btnDlgCancel">Отмена</button>
+      <button type="button" class="btn btn-primary" id="btnDlgSave">Сохранить</button>
+    </div>
+  </dialog>
+
+  <script>
+    const PIN_SESSION_KEY = 'sushicity-admin-pin';
+    let currentPin = '';
+    let menuDoc = null;
+    let activeCat = 'all';
+    let searchQuery = '';
+    let editingItem = null;
+
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function verifyPin(pin) {
+      const res = await fetch('/api/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      });
+      const data = await res.json().catch(() => ({}));
+      return Boolean(res.ok && data.ok);
+    }
+
+    async function unlockWithPin(pin) {
+      const errEl = document.getElementById('pinError');
+      errEl.textContent = '';
+      if (!pin) { errEl.textContent = 'Введите PIN-код'; return; }
+      const ok = await verifyPin(pin);
+      if (!ok) {
+        errEl.textContent = 'Неверный PIN-код';
+        return;
+      }
+      currentPin = pin;
+      try { sessionStorage.setItem(PIN_SESSION_KEY, pin); } catch {}
+      document.getElementById('pinScreen').hidden = true;
+      document.getElementById('adminApp').hidden = false;
+      await loadMenu();
+    }
+
+    async function loadMenu() {
+      const res = await fetch('/api/menu');
+      menuDoc = await res.json();
+      renderTabs();
+      renderItems();
+    }
+
+    function allFlatItems() {
+      const out = [];
+      for (const cat of (menuDoc && menuDoc.categories) || []) {
+        for (const it of cat.items || []) {
+          out.push({ ...it, categoryId: cat.id, categoryTitle: cat.title });
+        }
+      }
+      return out;
+    }
+
+    function renderTabs() {
+      const wrap = document.getElementById('catTabs');
+      const cats = (menuDoc && menuDoc.categories) || [];
+      const buttons = [
+        `<button type="button" class="cat-tab${activeCat === 'all' ? ' is-active' : ''}" data-cat="all">Все категории</button>`,
+        `<button type="button" class="cat-tab${activeCat === 'stopped' ? ' is-active' : ''}" data-cat="stopped">Стоп-лист</button>`,
+        ...cats.map((c) => `<button type="button" class="cat-tab${activeCat === c.id ? ' is-active' : ''}" data-cat="${esc(c.id)}">${esc(c.title)}</button>`),
+      ];
+      wrap.innerHTML = buttons.join('');
+    }
+
+    function renderItems() {
+      const flat = allFlatItems();
+      const stoppedCount = flat.filter((x) => x.available === false).length;
+      const editedCount = flat.filter((x) => x.hasOverride).length;
+      document.getElementById('statsPill').innerHTML = `Позиций: <strong>${flat.length}</strong> · Стоп: <strong>${stoppedCount}</strong> · Изменено: <strong>${editedCount}</strong>`;
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = flat.filter((it) => {
+        if (activeCat === 'stopped' && it.available !== false) return false;
+        if (activeCat !== 'all' && activeCat !== 'stopped' && it.categoryId !== activeCat) return false;
+        if (q && !String(it.name || '').toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const list = document.getElementById('itemsList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="stats-pill">Ничего не найдено</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map((it) => {
+        const stopped = it.available === false;
+        return `
+          <div class="item-row${stopped ? ' is-stopped' : ''}${it.hasOverride ? ' is-edited' : ''}" data-uid="${esc(it.uid)}">
+            <div>
+              <div class="item-title">${esc(it.name)}</div>
+              <div class="item-meta">${esc(it.categoryTitle)}${it.weight ? ' · ' + esc(it.weight) : ''}${it.hasOverride ? ' · изменено' : ''}</div>
+            </div>
+            <input type="number" class="price-input" min="0" step="10" value="${Number(it.price) || 0}" data-price-input="${esc(it.uid)}" aria-label="Цена" />
+            <button type="button" class="btn btn-sm ${stopped ? 'btn-red' : 'btn-green'}" data-toggle-stop="${esc(it.uid)}">
+              ${stopped ? 'Стоп' : 'В наличии'}
+            </button>
+            <div class="row-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-save-price="${esc(it.uid)}">Сохранить</button>
+              <button type="button" class="btn btn-surface btn-sm" data-edit-full="${esc(it.uid)}">Изменить</button>
+              ${it.hasOverride ? `<button type="button" class="btn btn-surface btn-sm" data-reset-item="${esc(it.uid)}">Сброс</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function saveOverride(payload) {
+      const res = await fetch('/api/menu', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-cashier-pin': currentPin,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Ошибка сохранения');
+        return false;
+      }
+      await loadMenu();
+      return true;
+    }
+
+    function openEditDialog(item, isNew) {
+      editingItem = isNew ? { isNew: true } : { ...item, isNew: Boolean(item.isNew) };
+      document.getElementById('dlgTitle').textContent = isNew ? 'Новое блюдо' : 'Редактирование блюда';
+      const catField = document.getElementById('dlgCatField');
+      catField.hidden = !isNew;
+      if (isNew) {
+        const sel = document.getElementById('dlgCategory');
+        sel.innerHTML = ((menuDoc && menuDoc.categories) || [])
+          .map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`)
+          .join('');
+      }
+      document.getElementById('dlgName').value = isNew ? '' : (item.name || '');
+      document.getElementById('dlgWeight').value = isNew ? '' : (item.weight || '');
+      document.getElementById('dlgPrice').value = isNew ? '' : (Number(item.price) || 0);
+      document.getElementById('dlgDesc').value = isNew ? '' : (item.desc || '');
+      document.getElementById('editDialog').showModal();
+    }
+
+    document.getElementById('btnPinSubmit').addEventListener('click', () => {
+      unlockWithPin(document.getElementById('pinInput').value.trim());
+    });
+    document.getElementById('pinInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') unlockWithPin(e.target.value.trim());
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      currentPin = '';
+      try { sessionStorage.removeItem(PIN_SESSION_KEY); } catch {}
+      document.getElementById('adminApp').hidden = true;
+      document.getElementById('pinScreen').hidden = false;
+      document.getElementById('pinInput').value = '';
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderItems();
+    });
+
+    document.getElementById('catTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-cat]');
+      if (!tab) return;
+      activeCat = tab.dataset.cat;
+      renderTabs();
+      renderItems();
+    });
+
+    document.getElementById('itemsList').addEventListener('click', async (e) => {
+      const flat = allFlatItems();
+      const saveBtn = e.target.closest('[data-save-price]');
+      if (saveBtn) {
+        const uid = saveBtn.dataset.savePrice;
+        const item = flat.find((x) => x.uid === uid);
+        const inp = document.querySelector(`[data-price-input="${CSS.escape(uid)}"]`);
+        if (!item || !inp) return;
+        const ok = await saveOverride({
+          action: 'upsert',
+          uid,
+          name: item.name,
+          weight: item.weight || '',
+          desc: item.desc || '',
+          price: Number(inp.value),
+          available: item.available !== false,
+          categoryId: item.categoryId,
+          isNew: Boolean(item.isNew),
+        });
+        if (ok) showToast(`Цена обновлена: ${item.name}`);
+        return;
+      }
+
+      const stopBtn = e.target.closest('[data-toggle-stop]');
+      if (stopBtn) {
+        const uid = stopBtn.dataset.toggleStop;
+        const item = flat.find((x) => x.uid === uid);
+        if (!item) return;
+        const nextAvail = item.available === false;
+        const ok = await saveOverride({
+          action: 'upsert',
+          uid,
+          name: item.name,
+          weight: item.weight || '',
+          desc: item.desc || '',
+          price: Number(item.price) || 0,
+          available: nextAvail,
+          categoryId: item.categoryId,
+          isNew: Boolean(item.isNew),
+        });
+        if (ok) showToast(nextAvail ? `Возвращено в меню: ${item.name}` : `В стоп-листе: ${item.name}`);
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit-full]');
+      if (editBtn) {
+        const item = flat.find((x) => x.uid === editBtn.dataset.editFull);
+        if (item) openEditDialog(item, false);
+        return;
+      }
+
+      const resetBtn = e.target.closest('[data-reset-item]');
+      if (resetBtn) {
+        const uid = resetBtn.dataset.resetItem;
+        const ok = await saveOverride({ action: 'reset', uid });
+        if (ok) showToast('Изменения сброшены');
+      }
+    });
+
+    document.getElementById('btnAddDish').addEventListener('click', () => openEditDialog(null, true));
+    document.getElementById('btnDlgCancel').addEventListener('click', () => document.getElementById('editDialog').close());
+
+    document.getElementById('btnDlgSave').addEventListener('click', async () => {
+      if (!editingItem) return;
+      const name = document.getElementById('dlgName').value.trim();
+      const weight = document.getElementById('dlgWeight').value.trim();
+      const price = Number(document.getElementById('dlgPrice').value);
+      const desc = document.getElementById('dlgDesc').value.trim();
+      if (!name || !Number.isFinite(price) || price < 0) {
+        showToast('Заполните название и цену');
+        return;
+      }
+      const isNew = Boolean(editingItem.isNew && !editingItem.uid);
+      const uid = isNew ? `custom-${Date.now()}` : editingItem.uid;
+      const categoryId = isNew ? document.getElementById('dlgCategory').value : editingItem.categoryId;
+      const ok = await saveOverride({
+        action: 'upsert',
+        uid,
+        name,
+        weight,
+        desc,
+        price,
+        available: editingItem.available !== false,
+        categoryId,
+        isNew: Boolean(editingItem.isNew),
+      });
+      if (ok) {
+        document.getElementById('editDialog').close();
+        showToast(isNew ? `Добавлено: ${name}` : `Сохранено: ${name}`);
+      }
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      if (!menuDoc) return;
+      const blob = new Blob([JSON.stringify(menuDoc, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'menu.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    try {
+      const saved = sessionStorage.getItem(PIN_SESSION_KEY);
+      if (saved) unlockWithPin(saved);
+    } catch {}
+  </script>
+</body>
+</html>

@@ -13,6 +13,7 @@ const sendWhatsappHandler = require('./api/send-whatsapp');
 const verifyPinHandler = require('./api/verify-pin');
 const webhookHandler = require('./api/webhook');
 const iikoSyncHandler = require('./api/iiko-sync');
+const menuHandler = require('./api/menu');
 
 // MIME types for static files
 const MIME_TYPES = {
@@ -72,6 +73,7 @@ function startServer(portToUse) {
       if (pathname === '/api/verify-pin') return verifyPinHandler(req, res);
       if (pathname === '/api/webhook') return webhookHandler(req, res);
       if (pathname === '/api/iiko-sync') return iikoSyncHandler(req, res);
+      if (pathname === '/api/menu') return menuHandler(req, res);
 
       // 2. Rewrite rules mirroring Vercel routes
       let relPath = pathname;
@@ -79,6 +81,8 @@ function startServer(portToUse) {
         relPath = '/index.html';
       } else if (relPath.startsWith('/crm/')) {
         relPath = relPath.slice('/crm'.length);
+      } else if (relPath === '/admin' || relPath === '/admin/') {
+        relPath = '/public/admin/index.html';
       } else if (relPath === '/order' || relPath === '/menu') {
         relPath = '/order.html';
       } else if (relPath.startsWith('/menu2026/') || relPath.startsWith('/order/')) {

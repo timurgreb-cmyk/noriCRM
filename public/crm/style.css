@@ -1449,3 +1449,41 @@ dialog::backdrop {
 }
 .badge--btn:hover { filter: brightness(1.12); }
 .badge--btn:active { transform: scale(0.95); }
+
+/* WhatsApp Business quick status bar on order cards */
+.card-wa-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.card-wa-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--green);
+  margin-right: 2px;
+}
+.wa-status-btn {
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  background: rgba(34, 197, 94, 0.08);
+  color: var(--text);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+.wa-status-btn:hover { background: rgba(34, 197, 94, 0.18); }
+.wa-status-btn:active { transform: scale(0.96); }
+.wa-status-btn.is-sent {
+  background: var(--green);
+  border-color: var(--green);
+  color: #071b0e;
+}

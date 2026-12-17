@@ -417,8 +417,77 @@ function saveLocalOrders() {
   try { localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders)); } catch {}
 }
 
+function getCurrentShiftStart() {
+  const d = new Date();
+  if (d.getHours() < 6) {
+    d.setDate(d.getDate() - 1);
+  }
+  d.setHours(6, 0, 0, 0);
+  return d;
+}
+
+function isInCurrentShift(createdAt) {
+  if (!createdAt) return true;
+  const t = new Date(createdAt).getTime();
+  if (!Number.isFinite(t)) return true;
+  return t >= getCurrentShiftStart().getTime();
+}
+
+function getShiftOrders() {
+  return orders.filter((o) => o && isInCurrentShift(o.created_at));
+}
+
+function normalizeWaPhone(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 11 && digits.startsWith('8')) digits = '7' + digits.slice(1);
+  else if (digits.length === 10 && digits.startsWith('7')) digits = '7' + digits;
+  return digits;
+}
+
+window.sendWaStatusFromCard = async function(orderId, stage) {
+  const order = orders.find((o) => o.id === orderId);
+  if (!order || !order.phone) {
+    showToast('У заказа не указан телефон', 'error');
+    return;
+  }
+  const digits = normalizeWaPhone(order.phone);
+  if (!digits) {
+    showToast('Некорректный номер телефона', 'error');
+    return;
+  }
+
+  let msg = '';
+  if (stage === 'accepted') {
+    msg = `Здравствуйте! Ваш заказ #${order.id} принят в работу. SUSHI CITY`;
+  } else if (stage === 'cooked') {
+    msg = `Ваш заказ #${order.id} готов. SUSHI CITY`;
+  } else if (stage === 'delivering') {
+    msg = `Ваш заказ #${order.id} передан курьеру и уже доставляется. SUSHI CITY`;
+  } else {
+    msg = `Статус вашего заказа #${order.id} обновлён. SUSHI CITY`;
+  }
+
+  const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener');
+
+  // Mark stage as sent in order metadata so cashier sees what was already sent
+  const curMeta = extractOrderMeta(order);
+  const waSent = { ...(curMeta.waSent || {}), [stage]: true };
+  const updatedItems = buildItemsPayloadWithMeta(order, { waSent });
+  order.items = updatedItems;
+  renderBoard();
+
+  if (supabaseClient) {
+    supabaseClient.from('orders').update({ items: updatedItems }).eq('id', order.id).then(() => {});
+  } else {
+    saveLocalOrders();
+  }
+};
+
 function reconcileNewOrderIds(triggerSound = true) {
-  const currentNewIds = new Set(orders.filter((o) => o.status === 'new').map((o) => o.id));
+  const shiftOrders = getShiftOrders();
+  const currentNewIds = new Set(shiftOrders.filter((o) => o.status === 'new').map((o) => o.id));
   let brandNew = false;
   currentNewIds.forEach((id) => {
     if (!lastKnownNewIds.has(id)) {
@@ -460,9 +529,11 @@ async function initSupabase() {
 async function loadRealOrders(notifyNew = true) {
   if (!supabaseClient) return false;
   try {
+    const shiftStartIso = getCurrentShiftStart().toISOString();
     const { data, error } = await supabaseClient
       .from('orders')
       .select('*')
+      .gte('created_at', shiftStartIso)
       .order('created_at', { ascending: false })
       .limit(150);
     if (error) throw error;
@@ -545,6 +616,15 @@ function createOrderCard(order) {
 
   const itemsPreview = items.map((it) => `${it.quantity || 1}x ${it.name || 'Позиция'}`).join(', ');
   const addrDisplay = meta.deliveryType === 'pickup' ? 'Самовывоз' : (order.address || 'Адрес не указан');
+  const waSent = meta.waSent || {};
+  const waBar = order.phone && order.status !== 'cancelled'
+    ? `<div class="card-wa-bar">
+        <span class="card-wa-label">WhatsApp</span>
+        <button type="button" class="wa-status-btn${waSent.accepted ? ' is-sent' : ''}" onclick="sendWaStatusFromCard(${order.id}, 'accepted')">Принято</button>
+        <button type="button" class="wa-status-btn${waSent.cooked ? ' is-sent' : ''}" onclick="sendWaStatusFromCard(${order.id}, 'cooked')">Готово</button>
+        ${meta.deliveryType !== 'pickup' ? `<button type="button" class="wa-status-btn${waSent.delivering ? ' is-sent' : ''}" onclick="sendWaStatusFromCard(${order.id}, 'delivering')">Доставляется</button>` : ''}
+      </div>`
+    : '';
 
   card.innerHTML = `
     <div class="card-top">
@@ -566,6 +646,7 @@ function createOrderCard(order) {
     ${meta.comment ? `<div class="card-comment">${esc(meta.comment)}</div>` : ''}
     ${order.status === 'cancelled' && meta.cancelReason ? `<div class="card-comment">Причина: ${esc(meta.cancelReason)}</div>` : ''}
     <div class="items-preview">${esc(itemsPreview || 'Без позиций')}</div>
+    ${waBar}
     <div class="card-footer">
       <span class="order-total">${fmtCurrency(order.total)}</span>
       <div class="card-actions">${actionButtons}</div>
@@ -586,7 +667,7 @@ function renderBoard() {
   listCompleted.innerHTML = '';
 
   const counts = { new: 0, ready: 0, completed: 0, cancelled: 0 };
-  const sorted = [...orders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const sorted = [...getShiftOrders()].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   sorted.forEach((order) => {
     const st = order.status || 'new';
@@ -652,14 +733,11 @@ function updatePaymentSummary() {
   const elTotal = document.getElementById('sum-total');
   if (!elKaspi || !elCash || !elTotal) return;
 
-  const todayStr = new Date().toLocaleDateString('ru-RU');
   let kaspiSum = 0;
   let cashSum = 0;
 
-  orders.forEach((order) => {
+  getShiftOrders().forEach((order) => {
     if (!order || order.status === 'cancelled') return;
-    const dStr = order.created_at ? new Date(order.created_at).toLocaleDateString('ru-RU') : todayStr;
-    if (dStr !== todayStr) return;
     const meta = extractOrderMeta(order);
     if (!meta.paid) return;
     const amt = Number(order.total) || 0;
