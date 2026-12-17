@@ -11,11 +11,9 @@ let supabaseClient = null;
 let audioCtx = null;
 let audioUnlocked = false;
 let soundEnabled = true;
-let jingleMode = 'goat';
+let jingleMode = 'ringtone';
 try {
   if (localStorage.getItem(SOUND_STORAGE_KEY) === 'off') soundEnabled = false;
-  const savedJingle = localStorage.getItem(JINGLE_STORAGE_KEY);
-  if (savedJingle === 'wolt' || savedJingle === 'goat') jingleMode = savedJingle;
 } catch {}
 
 let orders = [];
@@ -269,28 +267,31 @@ function playGoatScreamJingle(now) {
 }
 
 function playWoltJingle(now) {
-  // Crisp Wolt-style upbeat merchant chime
-  const notes = [
-    { f: 783.99, t: 0.00, d: 0.18, v: 0.36 },
-    { f: 1046.50, t: 0.10, d: 0.20, v: 0.40 },
-    { f: 1318.51, t: 0.20, d: 0.22, v: 0.42 },
-    { f: 1567.98, t: 0.30, d: 0.38, v: 0.46 },
-    { f: 1046.50, t: 0.72, d: 0.16, v: 0.36 },
-    { f: 1567.98, t: 0.84, d: 0.42, v: 0.48 },
+  // Long, loud, clean 3.6s POS order ringtone (3 bright chime phrases)
+  const phrase = [
+    { f: 783.99, t: 0.00, d: 0.22, v: 0.44 },
+    { f: 1046.50, t: 0.14, d: 0.24, v: 0.48 },
+    { f: 1318.51, t: 0.28, d: 0.26, v: 0.50 },
+    { f: 1567.98, t: 0.42, d: 0.52, v: 0.54 },
   ];
-  notes.forEach((n) => {
-    playToneSegment(n.f, now + n.t, n.d, n.v, 'sine');
-    playToneSegment(n.f * 2, now + n.t, n.d * 0.7, n.v * 0.18, 'triangle');
+  const offsets = [0, 1.15, 2.30];
+  offsets.forEach((off, idx) => {
+    phrase.forEach((n) => {
+      const t = now + off + n.t;
+      playToneSegment(n.f, t, n.d, n.v, 'sine');
+      playToneSegment(n.f * 2, t, n.d * 0.72, n.v * 0.2, 'triangle');
+    });
+    if (idx === 2) {
+      // Crisp final resolution chime
+      playToneSegment(2093.00, now + off + 0.62, 0.65, 0.45, 'sine');
+      playToneSegment(1567.98, now + off + 0.62, 0.65, 0.32, 'triangle');
+    }
   });
 }
 
 function playSelectedJingle() {
   const now = audioCtx.currentTime;
-  if (jingleMode === 'wolt') {
-    playWoltJingle(now);
-  } else {
-    playGoatScreamJingle(now);
-  }
+  playWoltJingle(now);
 }
 
 function updateAudioUnlockBanner() {
