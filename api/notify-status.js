@@ -10,10 +10,16 @@ function buildStatusMessage({ orderId, status, reason, total }) {
     return `Спасибо за заказ в SUSHI CITY! Ваш заказ #${orderId}${totalPart} получен и передан кассиру. Мы сообщим, как только кухня начнёт приготовление.`;
   }
   if (status === 'ready' || status === 'accepted') {
-    return `Ваш заказ #${orderId} принят кассиром SUSHI CITY! Кухня уже начала приготовление.`;
+    return `Здравствуйте! Ваш заказ #${orderId} принят в работу. SUSHI CITY`;
+  }
+  if (status === 'cooked') {
+    return `Ваш заказ #${orderId} готов. SUSHI CITY`;
+  }
+  if (status === 'delivering') {
+    return `Ваш заказ #${orderId} передан курьеру и уже доставляется. SUSHI CITY`;
   }
   if (status === 'completed' || status === 'done') {
-    return `Ваш заказ #${orderId} выполнен и передан на выдачу/доставку. Приятного аппетита! Спасибо, что выбрали SUSHI CITY.`;
+    return `Ваш заказ #${orderId} выполнен. Приятного аппетита! SUSHI CITY`;
   }
   if (status === 'cancelled') {
     const reasonPart = reason ? ` Причина: ${reason}.` : '';

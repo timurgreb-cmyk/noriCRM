@@ -468,8 +468,26 @@ window.sendWaStatusFromCard = async function(orderId, stage) {
     msg = `Статус вашего заказа #${order.id} обновлён. SUSHI CITY`;
   }
 
-  const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
-  window.open(url, '_blank', 'noopener');
+  // 1. Try silent server-side WhatsApp send first (Green-API or Meta Cloud API — no app switch!)
+  let sentInBackground = false;
+  try {
+    const res = await fetch('/api/notify-status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId: order.id, phone: order.phone, status: stage }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data && data.sent) {
+      sentInBackground = true;
+      showToast('Статус отправлен в WhatsApp', 'success');
+    }
+  } catch {}
+
+  // 2. Fallback to installed WhatsApp Business app on tablet if background gateway is not configured
+  if (!sentInBackground) {
+    const url = `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank', 'noopener');
+  }
 
   // Mark stage as sent in order metadata so cashier sees what was already sent
   const curMeta = extractOrderMeta(order);
