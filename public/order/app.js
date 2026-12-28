@@ -1090,13 +1090,12 @@ async function insertOrderToSupabase(payload) {
   return { order: null, code: lastCode };
 }
 
-async function submitOrder(options = {}) {
-  const kaspiPaidConfirmed = Boolean(options && options.kaspiPaidConfirmed);
+async function submitOrder() {
   const errEl = sheet.querySelector("#checkoutError");
   const nameInput = sheet.querySelector("#coName");
   const phoneInput = sheet.querySelector("#coPhone");
   const addrInput = sheet.querySelector("#coAddress");
-  const submitBtn = sheet.querySelector("#checkoutSubmitBtn") || sheet.querySelector("#btnConfirmKaspiPaid");
+  const submitBtn = sheet.querySelector("#checkoutSubmitBtn");
 
   [nameInput, phoneInput, addrInput].forEach((el) => setFieldInvalidState(el, false));
   if (errEl) errEl.hidden = true;
@@ -1130,33 +1129,6 @@ async function submitOrder(options = {}) {
   const grandTotal = sum + deliveryFee;
   const selectedZone = getSelectedZone();
   const KASPI_PAY_URL = "https://pay.kaspi.kz/pay/qavoafwl";
-
-  // Kaspi orders are NOT sent to cashier until client goes through Kaspi Pay step and confirms payment
-  if (checkoutState.payMethod !== "cash" && !kaspiPaidConfirmed) {
-    const addrPreview = isDelivery ? `${selectedZone.name}, ${formatStructuredAddress()}` : "Самовывоз";
-    sheet.dataset.mode = "kaspi-pay";
-    sheetBody.innerHTML = `
-      <div class="success-box">
-        <div class="success-box__mark" aria-hidden="true">₸</div>
-        <h2 class="success-box__title" id="sheetTitle">Оплата Kaspi</h2>
-        <p class="success-box__sub">
-          Сумма: <strong>${fmt(grandTotal)}</strong><br>
-          ${esc(addrPreview)}
-        </p>
-        <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(grandTotal)}" style="width:100%;margin-bottom:8px">
-          Скопировать сумму
-        </button>
-        <a class="btn btn--primary" href="${KASPI_PAY_URL}" target="_blank" rel="noopener" data-kaspi-open style="width:100%;margin-bottom:10px">
-          1. Оплатить в Kaspi
-        </a>
-        <button type="button" class="btn btn--wa" id="btnConfirmKaspiPaid" data-confirm-kaspi-paid disabled style="width:100%;margin-bottom:12px;opacity:0.55">
-          2. Оплачено — отправить заказ
-        </button>
-        <button type="button" class="link-btn" data-back-to-cart>Назад</button>
-      </div>
-    `;
-    return;
-  }
 
   const waUrl = waLink(orderText());
   const orderItems = Object.entries(cart)
@@ -1195,7 +1167,7 @@ async function submitOrder(options = {}) {
     paymentMethod: checkoutState.payMethod === "cash" ? "cash" : "kaspi",
     cashChangeFrom: cashNum,
     paid: false,
-    kaspiConfirmedByClient: kaspiPaidConfirmed,
+    kaspiConfirmedByClient: false,
     cutlery: checkoutState.cutlery,
     timeLabel,
     isPreorder,
@@ -1268,6 +1240,32 @@ async function submitOrder(options = {}) {
     : savedLocally
       ? "Заказ сохранён"
       : "Заказ принят";
+
+  if (isKaspiOrder) {
+    sheet.dataset.mode = "kaspi-pay";
+    sheetBody.innerHTML = `
+      <div class="success-box">
+        <div class="success-box__mark" aria-hidden="true">₸</div>
+        <h2 class="success-box__title" id="sheetTitle">${confirmedId ? `Заказ #${esc(confirmedId)} принят` : esc(heading)}</h2>
+        <p class="success-box__sub">
+          Заказ уже передан на кассу. Осталось оплатить в Kaspi:<br>
+          Сумма: <strong>${fmt(grandTotal)}</strong><br>
+          ${esc(addrText)}
+        </p>
+        <button type="button" class="btn btn--ghost" data-copy-sum="${Math.round(grandTotal)}" style="width:100%;margin-bottom:8px">
+          Скопировать сумму
+        </button>
+        <a class="btn btn--primary" href="${KASPI_PAY_URL}" target="_blank" rel="noopener" data-kaspi-open style="width:100%;margin-bottom:10px">
+          Оплатить в Kaspi
+        </a>
+        <a class="btn btn--wa" href="${waUrl}" target="_blank" rel="noopener" style="width:100%;margin-bottom:10px">
+          <span class="ico ico--wa"></span>Отправить чек в WhatsApp
+        </a>
+        <button type="button" class="link-btn" data-close>Я оплатил(а) · вернуться в меню</button>
+      </div>
+    `;
+    return;
+  }
 
   sheet.dataset.mode = "success";
   sheetBody.innerHTML = `
@@ -1404,22 +1402,8 @@ document.addEventListener("click", (e) => {
     return;
   }
 
-  if (e.target.closest("[data-kaspi-open]")) {
-    const confirmBtn = sheet.querySelector("#btnConfirmKaspiPaid");
-    if (confirmBtn) {
-      confirmBtn.disabled = false;
-      confirmBtn.style.opacity = "1";
-    }
-    return;
-  }
-
-  if (e.target.closest("[data-confirm-kaspi-paid]")) {
-    submitOrder({ kaspiPaidConfirmed: true });
-    return;
-  }
-
   if (e.target.closest("[data-retry-order]")) {
-    submitOrder({ kaspiPaidConfirmed: checkoutState.payMethod !== "cash" });
+    submitOrder();
     return;
   }
 
